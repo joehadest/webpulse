@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/account/avatar";
+import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { createClient } from "@/lib/supabase/client";
 import { displayName, firstName } from "@/lib/profile";
 
@@ -15,6 +16,14 @@ export function AccountChip({ menu = false }: { menu?: boolean }) {
   const [account, setAccount] = useState<AccountState | null | undefined>(undefined);
 
   useEffect(() => {
+    // Sem as variáveis do Supabase (ex.: deploy antes de configurar a
+    // Vercel), createClient() lança erro — e um erro aqui, no menu de todas
+    // as páginas, derrubava o site inteiro. Mostra só "Entrar".
+    if (!isSupabaseConfigured()) {
+      setAccount(null);
+      return;
+    }
+
     const supabase = createClient();
     let active = true;
 

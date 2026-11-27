@@ -137,8 +137,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  cursor: pointer;
 }
 
+/* Brilho do primário: transição nos dois sentidos (entrar e sair do hover) */
 .btn-primary::after {
   content: "";
   position: absolute;
@@ -146,21 +148,111 @@
   z-index: -1;
   background: linear-gradient(
     105deg,
-    transparent 30%,
-    rgba(56, 189, 248, 0.22) 45%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(56, 189, 248, 0.22) 55%,
-    transparent 70%
+    transparent 28%,
+    rgba(56, 189, 248, 0.18) 44%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(56, 189, 248, 0.18) 56%,
+    transparent 72%
   );
-  translate: -110% 0;
+  translate: -120% 0;
   pointer-events: none;
+  transition: translate 0.85s var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .btn-primary:hover::after {
-    translate: 110% 0;
-    transition: translate 900ms var(--ease-out);
+    translate: 120% 0;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   CONTA — entrada escalonada das telas de login/cadastro e da área
+   ------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-in {
+    animation: auth-in 700ms var(--ease-out) var(--d, 0s) both;
+  }
+
+  .area-track-fill {
+    animation: area-fill 1.6s var(--ease-in-out) 0.9s both;
+  }
+
+  .form-message {
+    animation: auth-in 400ms var(--ease-out) both;
+  }
+}
+
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes area-fill {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   TROCA DE PÁGINA — template.tsx remonta a cada navegação
+   ------------------------------------------------------------------------ */
+
+.page-transition {
+  min-height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-transition:not(.page-transition-settled) {
+    animation: page-enter 560ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+}
+
+.page-transition-settled {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Links e controles clicáveis: cursor + hover mais suave */
+a,
+button,
+[role="button"],
+summary,
+label[for],
+input[type="submit"],
+input[type="button"],
+input[type="reset"],
+input[type="file"],
+select {
+  cursor: pointer;
+}
+
+a:not(.btn):not(.btn-primary):not(.btn-ghost) {
+  transition: color 380ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 380ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 380ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 380ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 420ms var(--ease-soft, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 /* ---------------------------------------------------------------------------

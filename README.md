@@ -2,6 +2,12 @@
 
 Projeto Next.js com TypeScript, Tailwind CSS e estrutura compatível com shadcn/ui.
 
+## Loja SaaS (Mercado Pago)
+
+Assinaturas online em `/loja`, auth Supabase e painel em `/dashboard`.
+
+Setup completo: [docs/SAAS-SETUP.md](docs/SAAS-SETUP.md). Variáveis: [.env.example](.env.example). Migration SQL: [supabase/migrations/001_saas.sql](supabase/migrations/001_saas.sql).
+
 ## Estrutura do projeto
 
 - **Componentes UI:** `components/ui/` — componentes reutilizáveis (ex.: `shape-landing-hero.tsx`)

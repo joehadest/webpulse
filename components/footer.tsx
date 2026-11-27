@@ -15,10 +15,12 @@ import {
 } from "@/lib/site-config";
 
 const navLinks = [
+  { label: "Sistemas", href: "#sistemas" },
   { label: "Serviços", href: "#servicos" },
   { label: "Como funciona", href: "#processo" },
   { label: "Projetos", href: "#portfolio" },
   { label: "Dúvidas", href: "#faq" },
+  { label: "Loja", href: "/loja" },
   { label: "Contato", href: "#contato" },
 ];
 

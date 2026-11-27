@@ -1,6 +1,7 @@
 import { Navbar1 } from "@/components/navbar";
 import { Hero } from "@/components/hero";
 import { Stats } from "@/components/stats";
+import { Storefront } from "@/components/storefront";
 import { Services } from "@/components/services";
 import { Process } from "@/components/process";
 import { Portfolio } from "@/components/portfolio";
@@ -25,7 +26,10 @@ export default function Home() {
       {/* Prova rápida antes de pedir atenção */}
       <Stats />
 
-      {/* O que eu faço */}
+      {/* Sistemas prontos para assinar — conversão SaaS */}
+      <Storefront />
+
+      {/* O que eu faço sob medida */}
       <Services />
 
       {/* Como o projeto acontece — tira o medo de contratar */}

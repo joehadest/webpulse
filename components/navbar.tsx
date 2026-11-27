@@ -4,10 +4,12 @@ import * as React from "react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, MessageCircle } from "lucide-react";
+import { AccountChip } from "@/components/account/account-chip";
 import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import { usePastSection } from "@/lib/use-past-section";
 
 const navItems = [
+  { label: "Sistemas", href: "#sistemas" },
   { label: "Serviços", href: "#servicos" },
   { label: "Como funciona", href: "#processo" },
   { label: "Projetos", href: "#portfolio" },
@@ -133,13 +135,16 @@ const Navbar1 = () => {
           </nav>
 
           {/* CTA desktop */}
-          <motion.a
-            href="#contato"
-            onClick={(e) => handleNavClick(e, "#contato")}
-            className="btn-primary hidden h-10 px-5 md:inline-flex"
-          >
-            Orçamento
-          </motion.a>
+          <div className="hidden md:flex items-center gap-2">
+            <AccountChip />
+            <motion.a
+              href="#contato"
+              onClick={(e) => handleNavClick(e, "#contato")}
+              className="btn-primary h-10 px-5 inline-flex"
+            >
+              Orçamento
+            </motion.a>
+          </div>
 
           {/* Botão do menu mobile */}
           <motion.button
@@ -192,13 +197,23 @@ const Navbar1 = () => {
                 </motion.a>
               ))}
 
+              <motion.div
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.42 }}
+                exit={{ opacity: 0, x: 24 }}
+                onClick={() => setIsOpen(false)}
+              >
+                <AccountChip menu />
+              </motion.div>
+
               <motion.a
                 href="#contato"
                 onClick={(e) => handleNavClick(e, "#contato")}
                 className="btn-primary mt-10 w-full"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.42 }}
+                transition={{ delay: 0.45 }}
                 exit={{ opacity: 0, y: 20 }}
               >
                 <MessageCircle className="w-4 h-4" />

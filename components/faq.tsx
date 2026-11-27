@@ -19,12 +19,12 @@ const faqs = [
   {
     question: "Quanto custa um site ou sistema?",
     answer:
-      "Depende do tamanho do projeto — um site institucional e um sistema de gestão são trabalhos bem diferentes. Por isso eu não trabalho com tabela fixa: converso com você, entendo o escopo e mando um orçamento fechado. O valor combinado é o valor final, sem custo escondido no meio do caminho.",
+      "No site você monta o orçamento respondendo o questionário. Landing / site sem banco: R$ 1.200 de criação + R$ 120/mês de manutenção. Sistema com banco (delivery, painéis, pedidos): R$ 120/mês. Se encaixar no Gestão Pro pronto, você assina direto na loja.",
   },
   {
     question: "Qual é o prazo de entrega?",
     answer:
-      "Uma landing page costuma levar de 1 a 2 semanas. Um site institucional completo, de 2 a 4 semanas. Sistemas com painel administrativo variam mais, geralmente entre 4 e 8 semanas. O prazo exato entra na proposta, por escrito, antes de começarmos.",
+      "Depois do pagamento, o projeto sob medida fica pronto em até 2 semanas. Não fica no ar na hora — o pagamento reserva o trabalho e eu construo com base no brief que você enviou.",
   },
   {
     question: "Eu consigo editar o conteúdo depois?",
@@ -44,7 +44,7 @@ const faqs = [
   {
     question: "Como funciona o pagamento?",
     answer:
-      "Normalmente dividido: uma entrada para iniciar o projeto e o restante na entrega. Para projetos maiores dá para parcelar por etapas. Combinamos o que funciona melhor para você antes de começar.",
+      "Você descreve a ideia no questionário, vê o valor e paga no site pelo Mercado Pago (com login). Landing cobra a criação e a mensalidade; sistema com banco cobra a mensalidade. Também dá para mandar o resumo no WhatsApp se preferir conversar antes.",
   },
   {
     question: "Você atende fora da minha cidade?",
@@ -111,7 +111,7 @@ export function Faq() {
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
             <SectionHeading
-              index="04"
+              index="05"
               align="left"
               label="Dúvidas"
               title="Perguntas"

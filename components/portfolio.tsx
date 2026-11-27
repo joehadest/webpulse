@@ -196,7 +196,7 @@ export function Portfolio() {
     <FlowArt id="portfolio" aria-label="Projetos entregues">
       <Section aria-label="Projetos" className="!pb-0">
         <SectionHeading
-          index="03"
+          index="04"
           label="Projetos"
           title="Trabalho no ar."
           highlight="Abra, navegue, confira."

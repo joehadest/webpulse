@@ -78,7 +78,7 @@ export function Services() {
   return (
     <Section id="servicos">
       <SectionHeading
-        index="01"
+        index="02"
         label="Serviços"
         title="O que eu construo."
         highlight="Do site simples ao sistema completo."

@@ -47,7 +47,7 @@ export function Process() {
   return (
     <Section id="processo">
       <SectionHeading
-        index="02"
+        index="03"
         label="Como funciona"
         title="Do primeiro contato"
         highlight="ao site no ar."

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Vídeos de divulgação (não versionar)
 /promo
+
+# Arquivos internos da CLI do Supabase
+supabase/.temp

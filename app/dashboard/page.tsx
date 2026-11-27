@@ -1,8 +1,8 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Check, FolderKanban, Layers } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, FolderKanban, Layers, MessageCircle } from "lucide-react";
 import { AccountHeader } from "@/components/account/account-header";
 import { FormMessage } from "@/components/auth/form-message";
 import { CancelButton } from "@/components/dashboard/cancel-button";
@@ -10,6 +10,7 @@ import { PayQuoteButton } from "@/components/dashboard/pay-quote-button";
 import { SiteChrome } from "@/components/site-chrome";
 import { formatBRL, getAccessUrls, getUserSubscriptions, intervalLabel } from "@/lib/catalog";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
+import { orderWhatsappLink, paymentWhatsappLink, refCode } from "@/lib/payment-contact";
 import { formatBRLFromCents } from "@/lib/quote-engine";
 import { getUserQuotes } from "@/lib/quotes";
 import { displayName } from "@/lib/profile";
@@ -76,23 +77,53 @@ function QuoteProgress({ status }: { status: ProjectQuoteStatus }) {
   );
 }
 
-function QuoteCard({ quote, delay }: { quote: ProjectQuote; delay: number }) {
+/** Link discreto para o WhatsApp com a mensagem já preenchida. */
+function WhatsAppLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="wa-link">
+      <MessageCircle className="h-4 w-4" aria-hidden />
+      {children}
+    </a>
+  );
+}
+
+const quoteTitle = (quote: ProjectQuote) =>
+  quote.project_type === "landing" ? "Landing / site" : "Sistema com banco";
+
+function quoteContactIntro(quote: ProjectQuote) {
+  if (quote.status === "awaiting_payment")
+    return {
+      label: "Dúvidas ou prefere Pix? Fale no WhatsApp",
+      intro: "Olá! Tenho um orçamento em aberto no site da WebPulse e queria tirar uma dúvida / combinar o pagamento.",
+    };
+  if (quote.status === "paid" || quote.status === "in_progress")
+    return { label: "Falar sobre o projeto", intro: "Olá! Queria falar sobre o andamento do meu projeto." };
+  if (quote.monthly_status === "active")
+    return {
+      label: "Alterar ou cancelar manutenção",
+      intro: "Olá! Queria alterar ou cancelar a manutenção mensal do meu site.",
+    };
+  return { label: "Falar no WhatsApp", intro: "Olá! Queria falar sobre este pedido." };
+}
+
+function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number; email: string }) {
   const answers = quote.answers as { businessGoal?: string; monthly_init_point?: string | null };
   const status = quoteStatus[quote.status] ?? quoteStatus.draft;
   const inFlow = !["refunded", "canceled"].includes(quote.status);
   const setupPaid = ["paid", "in_progress", "done"].includes(quote.status);
   const monthlyActive = quote.monthly_status === "active";
+  const contact = quoteContactIntro(quote);
 
   return (
     <li className="account-card auth-in" style={d(delay)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-display text-lg font-semibold tracking-tight text-1">
-            {quote.project_type === "landing" ? "Landing / site" : "Sistema com banco"}
+            {quoteTitle(quote)}
           </h3>
           <p className="mono mt-1 text-xs text-3">
             {quote.setup_cents > 0 && <>Criação {formatBRLFromCents(quote.setup_cents)} · </>}
-            {formatBRLFromCents(quote.monthly_cents)}/mês · pedido em {formatDate(quote.created_at)}
+            {formatBRLFromCents(quote.monthly_cents)}/mês · pedido {refCode(quote.id)} · {formatDate(quote.created_at)}
           </p>
         </div>
         <span className={cn("pill", status.pill)}>{status.label}</span>
@@ -123,8 +154,41 @@ function QuoteCard({ quote, delay }: { quote: ProjectQuote; delay: number }) {
             </a>
           ) : null
         )}
+
+        <WhatsAppLink
+          href={orderWhatsappLink({ ref: refCode(quote.id), item: quoteTitle(quote), email, intro: contact.intro })}
+        >
+          {contact.label}
+        </WhatsAppLink>
       </div>
     </li>
+  );
+}
+
+type Notice = {
+  tone: "success" | "info" | "error";
+  text: string;
+  whatsapp?: { href: string; label: string };
+};
+
+/** Retorno do Mercado Pago: status + atalho para confirmar no WhatsApp. */
+function PaymentNotice({ notice }: { notice: Notice }) {
+  return (
+    <div className="payment-notice mt-8 max-w-3xl">
+      <FormMessage tone={notice.tone} message={notice.text} />
+      {notice.whatsapp && (
+        <a
+          href={notice.whatsapp.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-whatsapp group mt-3 h-10 px-5 text-sm"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden />
+          {notice.whatsapp.label}
+          <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -159,7 +223,7 @@ function EmptyState({
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: { checkout?: string; quote?: string };
+  searchParams: { checkout?: string; quote?: string; ref?: string };
 }) {
   if (!isSupabaseConfigured()) {
     return (
@@ -200,18 +264,70 @@ export default async function DashboardPage({
     .filter((v): v is string => Boolean(v))
     .sort()[0];
 
-  const checkoutMessage =
+  // Pedido que acabou de voltar do Mercado Pago (?ref=<id>). Só vale id do
+  // próprio usuário: nenhum texto da URL entra na mensagem do WhatsApp.
+  const email = user.email ?? "";
+  const refId = searchParams.ref;
+  const refQuote = refId ? quotes.find((q) => q.id === refId) : undefined;
+  const refSub = refId ? subscriptions.find((s) => s.id === refId) : undefined;
+  const order = refQuote
+    ? {
+        ref: refCode(refQuote.id),
+        item: quoteTitle(refQuote),
+        amount:
+          refQuote.setup_cents > 0
+            ? `${formatBRLFromCents(refQuote.setup_cents)} (criação)`
+            : `${formatBRLFromCents(refQuote.monthly_cents)}/mês`,
+      }
+    : refSub
+      ? {
+          ref: refCode(refSub.id),
+          item: `${refSub.plan?.product?.name ?? "Sistema"} — plano ${refSub.plan?.name ?? ""}`.trim(),
+          amount: refSub.plan
+            ? `${formatBRL(refSub.plan.price_cents)}/${intervalLabel(refSub.plan.interval)}`
+            : null,
+        }
+      : null;
+
+  const confirmLink = (status: "success" | "pending") =>
+    paymentWhatsappLink({
+      ref: order?.ref ?? "—",
+      item: order?.item ?? (searchParams.quote ? "Projeto sob medida" : "Assinatura"),
+      amount: order?.amount,
+      name,
+      email,
+      status,
+    });
+
+  const checkoutMessage: Notice | null =
     searchParams.checkout === "success"
       ? {
-          tone: "success" as const,
+          tone: "success",
           text: searchParams.quote
-            ? "Recebemos o retorno do Mercado Pago. Assim que o pagamento for confirmado (costuma levar segundos), o orçamento abaixo muda para “Pago”."
-            : "Recebemos o retorno do Mercado Pago. Assim que a assinatura for confirmada, o acesso aparece abaixo.",
+            ? "Pagamento enviado! Assim que o Mercado Pago confirmar (costuma levar segundos), o pedido abaixo muda para “Pago”. Para agilizar, mande o comprovante no WhatsApp."
+            : "Pagamento enviado! Assim que o Mercado Pago confirmar a assinatura, o acesso aparece abaixo. Se quiser, mande o comprovante no WhatsApp.",
+          whatsapp: { href: confirmLink("success"), label: "Confirmar pagamento no WhatsApp" },
         }
       : searchParams.checkout === "pending"
-        ? { tone: "info" as const, text: "Pagamento em análise pelo Mercado Pago. O status atualiza sozinho quando for aprovado." }
+        ? {
+            tone: "info",
+            text: "Pagamento em análise pelo Mercado Pago (boleto e Pix podem levar um pouco mais). O status atualiza sozinho quando for aprovado.",
+            whatsapp: { href: confirmLink("pending"), label: "Avisar no WhatsApp" },
+          }
         : searchParams.checkout === "failure"
-          ? { tone: "error" as const, text: "O pagamento não foi concluído. Você pode tentar de novo pelo botão “Concluir pagamento”." }
+          ? {
+              tone: "error",
+              text: "O pagamento não foi concluído. Você pode tentar de novo pelo botão “Concluir pagamento” ou combinar outra forma pelo WhatsApp.",
+              whatsapp: {
+                href: orderWhatsappLink({
+                  ref: order?.ref ?? "—",
+                  item: order?.item ?? "Pedido no site",
+                  email,
+                  intro: "Olá! Tentei pagar pelo site da WebPulse e não deu certo. Podemos combinar outra forma?",
+                }),
+                label: "Combinar pelo WhatsApp",
+              },
+            }
           : null;
 
   return (
@@ -227,9 +343,7 @@ export default async function DashboardPage({
             active="overview"
           />
 
-          {checkoutMessage && (
-            <FormMessage tone={checkoutMessage.tone} message={checkoutMessage.text} className="mt-8 max-w-3xl" />
-          )}
+          {checkoutMessage && <PaymentNotice notice={checkoutMessage} />}
 
           {/* Resumo */}
           <dl className="spec-grid account-summary auth-in mt-10 grid-cols-1 sm:grid-cols-3" style={d(0.15)}>
@@ -271,7 +385,7 @@ export default async function DashboardPage({
             ) : (
               <ul className="mt-5 space-y-4">
                 {quotes.map((quote, i) => (
-                  <QuoteCard key={quote.id} quote={quote} delay={0.2 + i * 0.06} />
+                  <QuoteCard key={quote.id} quote={quote} delay={0.2 + i * 0.06} email={email} />
                 ))}
               </ul>
             )}
@@ -346,11 +460,22 @@ export default async function DashboardPage({
                         </p>
                       )}
 
-                      {sub.status === "active" && (
-                        <div className="mt-5 border-t border-[var(--line)] pt-4">
-                          <CancelButton subscriptionId={sub.id} />
-                        </div>
-                      )}
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+                        <WhatsAppLink
+                          href={orderWhatsappLink({
+                            ref: refCode(sub.id),
+                            item: `${product?.name ?? "Sistema"} — plano ${sub.plan?.name ?? ""}`.trim(),
+                            email,
+                            intro:
+                              sub.status === "active"
+                                ? "Olá! Preciso de ajuda com o meu sistema da WebPulse."
+                                : "Olá! Tenho uma assinatura no site da WebPulse e queria tirar uma dúvida sobre o pagamento.",
+                          })}
+                        >
+                          Ajuda no WhatsApp
+                        </WhatsAppLink>
+                        {sub.status === "active" && <CancelButton subscriptionId={sub.id} />}
+                      </div>
                     </li>
                   );
                 })}

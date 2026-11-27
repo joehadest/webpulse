@@ -87,8 +87,9 @@ export async function createPreferenceCheckout(params: {
       external_reference: params.externalReference,
       back_urls: {
         success,
-        failure: `${base}/dashboard?checkout=failure&quote=1`,
-        pending: `${base}/dashboard?checkout=pending&quote=1`,
+        // mesmos parâmetros (inclusive &ref=) do retorno de sucesso
+        failure: success.replace("checkout=success", "checkout=failure"),
+        pending: success.replace("checkout=success", "checkout=pending"),
       },
       auto_return: "approved",
       notification_url: notificationUrl,

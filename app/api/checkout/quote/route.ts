@@ -168,7 +168,9 @@ export async function POST(request: Request) {
   }
 
   const pricing = priceFor(brief.projectType as "landing" | "system");
-  const backUrl = `${siteUrl()}/dashboard?checkout=success&quote=1`;
+  // &ref= identifica o pedido no retorno: o painel monta a mensagem de
+  // confirmação para o WhatsApp com o código certo.
+  const backUrl = `${siteUrl()}/dashboard?checkout=success&quote=1&ref=${quoteId}`;
 
   try {
     // Landing: cobra setup (preferência) e cria assinatura mensal.

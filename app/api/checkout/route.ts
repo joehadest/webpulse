@@ -97,6 +97,27 @@ export async function POST(request: Request) {
     );
   }
 
+  // Outro plano do MESMO produto já ativo (ex.: tem o mensal e clicou no
+  // anual): bloqueia para não cobrar duas vezes pelo mesmo sistema.
+  const { data: sameProductRows } = await supabase
+    .from("subscriptions")
+    .select("id, plan:plans!inner(product_id)")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .eq("plan.product_id", plan.product_id)
+    .neq("plan_id", plan.id)
+    .limit(1);
+
+  if ((sameProductRows ?? []).length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "Você já tem um plano ativo deste sistema. Para trocar de plano, cancele o atual no painel ou fale com a gente no WhatsApp.",
+      },
+      { status: 409 },
+    );
+  }
+
   let subscriptionId = existing?.id;
   // Escritas em assinaturas só pelo servidor (migração 004 tirou o INSERT
   // do usuário: antes dava para criar a própria assinatura já "active").
@@ -133,6 +154,7 @@ export async function POST(request: Request) {
       interval: plan.interval,
       payerEmail: user.email,
       externalReference: subscriptionId,
+      backUrl: `${siteUrl()}/dashboard?checkout=success&ref=${subscriptionId}`,
     });
 
     const initPoint =
@@ -157,7 +179,6 @@ export async function POST(request: Request) {
     return NextResponse.json({
       initPoint,
       subscriptionId,
-      backUrl: `${siteUrl()}/dashboard?checkout=success`,
     });
   } catch (err) {
     // Detalhe técnico fica no log do servidor; o cliente recebe texto claro.

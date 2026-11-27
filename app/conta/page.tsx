@@ -7,6 +7,7 @@ import { ProfileForm } from "@/components/account/profile-form";
 import { SecurityForm } from "@/components/account/security-form";
 import { FormMessage } from "@/components/auth/form-message";
 import { SiteChrome } from "@/components/site-chrome";
+import { isAdminUser } from "@/lib/admin";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { displayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -68,6 +69,7 @@ export default async function ContaPage({
         <div aria-hidden className="auth-glow" />
         <div className="shell relative py-12 md:py-16">
           <AccountHeader
+            isAdmin={isAdminUser(user)}
             name={name}
             email={user.email}
             company={profile?.company}

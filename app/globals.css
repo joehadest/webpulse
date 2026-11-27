@@ -1223,6 +1223,123 @@
     color: var(--text-1);
   }
 
+  /* Briefing (painel do cliente e admin) */
+  .admin-details {
+    margin-top: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  .admin-details > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .admin-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .admin-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    margin-right: 0.5rem;
+    color: #7dd3fc;
+    transition: transform 180ms ease;
+  }
+
+  .admin-details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  .admin-details > :not(summary) {
+    padding: 0 1rem 1rem;
+  }
+
+  .briefing-list {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .briefing-item dt {
+    font-size: 0.8125rem;
+    color: var(--text-3);
+  }
+
+  .briefing-item dd {
+    margin-top: 0.2rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--text-1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-select {
+    min-height: 2.75rem;
+    width: auto;
+    padding-block: 0.5rem;
+    padding-right: 2rem;
+  }
+
+  .admin-confirm > summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.875rem;
+    color: var(--text-3);
+  }
+
+  .admin-confirm > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .admin-confirm > summary:hover,
+  .admin-confirm[open] > summary {
+    color: #fca5a5;
+  }
+
+  .account-card.is-highlighted {
+    border-color: rgba(56, 189, 248, 0.4);
+  }
+
+  /* Sugestões do briefing: toque para preencher */
+  .briefing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 0.8125rem;
+    color: var(--text-2);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .briefing-chip:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: var(--text-1);
+  }
+
+  .briefing-chip.is-on {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.1);
+    color: #e0f2fe;
+  }
+
+  .briefing-chip:focus-visible {
+    outline: 2px solid rgba(56, 189, 248, 0.6);
+    outline-offset: 2px;
+  }
+
   /* ------------------------------------------------------------------
      FORMULÁRIO
      ------------------------------------------------------------------ */

@@ -1,5 +1,7 @@
 /** Motor de diagnóstico e preço — sem dependências de servidor. */
 
+import { briefingEntries, type Briefing } from "@/lib/briefing";
+
 export const SETUP_LANDING_CENTS = 120_000; // R$ 1.200
 export const MONTHLY_CENTS = 12_000; // R$ 120
 export const DELIVERY_WEEKS = 2;
@@ -33,7 +35,25 @@ export type BriefAnswers = {
   integrations: string[];
   notes: string;
   projectType: Exclude<ProjectType, "saas_ready">;
+  /** Respostas do briefing guiado (lib/briefing.ts). */
+  briefing?: Briefing;
 };
+
+/**
+ * Preenche os campos antigos (objetivo, público, páginas…) a partir do
+ * briefing guiado — o painel e pedidos antigos continuam lendo esses campos.
+ */
+export function withLegacyFields(brief: BriefAnswers): BriefAnswers {
+  const b = brief.briefing ?? {};
+  return {
+    ...brief,
+    businessGoal: b.business ?? brief.businessGoal ?? "",
+    audience: b.audience ?? b.users ?? brief.audience ?? "",
+    pagesOrModules: b.sections ?? b.features ?? brief.pagesOrModules ?? "",
+    references: b.references ?? brief.references ?? "",
+    notes: b.notes ?? brief.notes ?? "",
+  };
+}
 
 export type Pricing = {
   projectType: Exclude<ProjectType, "saas_ready">;
@@ -199,12 +219,13 @@ export function composeQuoteWhatsApp(params: {
   diagnosisTitle?: string;
 }) {
   const { brief, pricing, diagnosisTitle } = params;
+  const entries = briefingEntries(brief.projectType, brief.briefing);
   const lines = [
     "Olá! Enviei um orçamento pelo site da WebPulse.",
     "",
     `Nome: ${brief.name}`,
     `WhatsApp: ${brief.whatsapp}`,
-    `E-mail: ${brief.email}`,
+    brief.email ? `E-mail: ${brief.email}` : null,
     diagnosisTitle ? `Enquadramento: ${diagnosisTitle}` : null,
     `Tipo: ${pricing.label}`,
     pricing.setupCents > 0
@@ -212,18 +233,18 @@ export function composeQuoteWhatsApp(params: {
       : null,
     `Mensal: ${formatBRLFromCents(pricing.monthlyCents)}`,
     "",
-    `Objetivo: ${brief.businessGoal}`,
-    `Público: ${brief.audience}`,
-    `Páginas/módulos: ${brief.pagesOrModules}`,
-    brief.references ? `Referências: ${brief.references}` : null,
-    `Conteúdo pronto: ${brief.contentReady}`,
-    brief.integrations.length
-      ? `Integrações: ${brief.integrations.join(", ")}`
-      : null,
-    brief.notes ? `Observações: ${brief.notes}` : null,
+    ...(entries.length
+      ? entries.map((e) => `*${e.question}*\n${e.answer}\n`)
+      : [
+          `Objetivo: ${brief.businessGoal}`,
+          `Público: ${brief.audience}`,
+          `Páginas/módulos: ${brief.pagesOrModules}`,
+          brief.references ? `Referências: ${brief.references}` : null,
+          brief.notes ? `Observações: ${brief.notes}` : null,
+        ]),
     "",
     `Prazo combinado: até ${DELIVERY_WEEKS} semanas após o pagamento.`,
-  ].filter(Boolean);
+  ].filter((line) => line !== null);
 
   return lines.join("\n");
 }

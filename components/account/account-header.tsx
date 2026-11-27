@@ -15,12 +15,14 @@ export function AccountHeader({
   company,
   avatarUrl,
   active,
+  isAdmin = false,
 }: {
   name: string;
   email: string;
   company?: string | null;
   avatarUrl?: string | null;
   active: (typeof tabs)[number]["id"];
+  isAdmin?: boolean;
 }) {
   return (
     <header className="account-header">
@@ -54,6 +56,11 @@ export function AccountHeader({
             {tab.label}
           </Link>
         ))}
+        {isAdmin && (
+          <Link href="/admin" className="account-tab">
+            Admin
+          </Link>
+        )}
       </nav>
     </header>
   );

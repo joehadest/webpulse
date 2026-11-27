@@ -7,7 +7,9 @@ import { AccountHeader } from "@/components/account/account-header";
 import { FormMessage } from "@/components/auth/form-message";
 import { CancelButton } from "@/components/dashboard/cancel-button";
 import { PayQuoteButton } from "@/components/dashboard/pay-quote-button";
+import { BriefingList } from "@/components/quote/briefing-list";
 import { SiteChrome } from "@/components/site-chrome";
+import { isAdminUser } from "@/lib/admin";
 import { formatBRL, getAccessUrls, getUserSubscriptions, intervalLabel } from "@/lib/catalog";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { orderWhatsappLink, paymentWhatsappLink, refCode } from "@/lib/payment-contact";
@@ -107,7 +109,9 @@ function quoteContactIntro(quote: ProjectQuote) {
 }
 
 function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number; email: string }) {
-  const answers = quote.answers as { businessGoal?: string; monthly_init_point?: string | null };
+  const answers = quote.answers as Parameters<typeof BriefingList>[0]["answers"] & {
+    monthly_init_point?: string | null;
+  };
   const status = quoteStatus[quote.status] ?? quoteStatus.draft;
   const inFlow = !["refunded", "canceled"].includes(quote.status);
   const setupPaid = ["paid", "in_progress", "done"].includes(quote.status);
@@ -132,6 +136,11 @@ function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number
       {answers.businessGoal && (
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-2">“{answers.businessGoal}”</p>
       )}
+
+      <details className="admin-details max-w-3xl">
+        <summary>Seu briefing</summary>
+        <BriefingList projectType={quote.project_type} answers={answers} />
+      </details>
 
       {inFlow && <QuoteProgress status={quote.status} />}
 
@@ -336,6 +345,7 @@ export default async function DashboardPage({
         <div aria-hidden className="auth-glow" />
         <div className="shell relative py-12 md:py-16">
           <AccountHeader
+            isAdmin={isAdminUser(user)}
             name={name}
             email={user.email ?? ""}
             company={profile?.company}

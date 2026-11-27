@@ -18,14 +18,23 @@ import { ChromeBar, ChatPresence } from "@/components/ui/chrome";
 import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import { whatsappLink } from "@/lib/site-config";
 import {
+  BRIEFING,
+  MIN_ANSWER,
+  answerOk,
+  hasSuggestion,
+  pageComplete,
+  toggleSuggestion,
+  type BriefingQuestion,
+} from "@/lib/briefing";
+import {
   DIAGNOSIS_STEPS,
   DELIVERY_WEEKS,
-  INTEGRATION_OPTIONS,
   QUOTE_DRAFT_KEY,
   composeQuoteWhatsApp,
   diagnose,
   formatBRLFromCents,
   priceFor,
+  withLegacyFields,
   type BriefAnswers,
   type DiagnosisAnswers,
   type ProjectType,
@@ -54,6 +63,7 @@ const emptyBrief = (projectType: "landing" | "system"): BriefAnswers => ({
   integrations: [],
   notes: "",
   projectType,
+  briefing: {},
 });
 
 export function QuoteFunnel() {
@@ -91,8 +101,16 @@ export function QuoteFunnel() {
         );
       }
       if (draft.brief?.name) {
-        setBrief(draft.brief);
-        setPhase("summary");
+        const restored = { ...draft.brief, briefing: draft.brief.briefing ?? {} };
+        setBrief(restored);
+        // Rascunho antigo/incompleto volta para o briefing em vez do resumo.
+        const pages = BRIEFING[restored.projectType];
+        const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing));
+        if (firstOpen === -1) setPhase("summary");
+        else {
+          setBriefStep(firstOpen + 1);
+          setPhase("brief");
+        }
       }
       localStorage.removeItem(QUOTE_DRAFT_KEY);
       requestAnimationFrame(() => {
@@ -136,6 +154,8 @@ export function QuoteFunnel() {
     setError(null);
   }
 
+  const briefTotal = 1 + BRIEFING[brief.projectType].length;
+
   async function payOnSite() {
     setError(null);
     setPaying(true);
@@ -144,7 +164,7 @@ export function QuoteFunnel() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          brief,
+          brief: withLegacyFields(brief),
           diagnosis,
           diagnosisTitle: diagnosisResult?.title,
         }),
@@ -193,7 +213,7 @@ export function QuoteFunnel() {
       : phase === "result"
         ? 45
         : phase === "brief"
-          ? 50 + ((briefStep + 1) / 4) * 40
+          ? 50 + ((briefStep + 1) / briefTotal) * 40
           : 100;
 
   return (
@@ -359,6 +379,7 @@ export function QuoteFunnel() {
               {phase === "brief" && (
                 <BriefSteps
                   step={briefStep}
+                  total={briefTotal}
                   brief={brief}
                   setBrief={setBrief}
                   onBack={() => {
@@ -366,7 +387,7 @@ export function QuoteFunnel() {
                     else setBriefStep((s) => s - 1);
                   }}
                   onNext={() => {
-                    if (briefStep >= 3) setPhase("summary");
+                    if (briefStep >= briefTotal - 1) setPhase("summary");
                     else setBriefStep((s) => s + 1);
                   }}
                 />
@@ -403,9 +424,9 @@ export function QuoteFunnel() {
                   <ul className="space-y-2 text-sm text-2">
                     {[
                       `${brief.name} · ${brief.whatsapp}`,
-                      brief.businessGoal.slice(0, 120) +
-                        (brief.businessGoal.length > 120 ? "…" : ""),
-                      brief.pagesOrModules.slice(0, 100),
+                      `Briefing completo · ${Object.keys(brief.briefing ?? {}).length} respostas`,
+                      (brief.briefing?.business ?? "").slice(0, 120) +
+                        ((brief.briefing?.business ?? "").length > 120 ? "…" : ""),
                     ].map((line) => (
                       <li key={line} className="flex gap-2">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" />
@@ -442,7 +463,7 @@ export function QuoteFunnel() {
                     <a
                       href={whatsappLink(
                         composeQuoteWhatsApp({
-                          brief,
+                          brief: withLegacyFields(brief),
                           pricing,
                           diagnosisTitle: diagnosisResult?.title,
                         }),
@@ -459,7 +480,7 @@ export function QuoteFunnel() {
                     type="button"
                     onClick={() => {
                       setPhase("brief");
-                      setBriefStep(3);
+                      setBriefStep(briefTotal - 1);
                     }}
                     className="text-sm text-[var(--text-3)] hover:text-white"
                   >
@@ -487,30 +508,32 @@ export function QuoteFunnel() {
 
 function BriefSteps({
   step,
+  total,
   brief,
   setBrief,
   onBack,
   onNext,
 }: {
   step: number;
+  total: number;
   brief: BriefAnswers;
   setBrief: React.Dispatch<React.SetStateAction<BriefAnswers>>;
   onBack: () => void;
   onNext: () => void;
 }) {
-  const canNext =
-    step === 0
-      ? Boolean(brief.name.trim() && brief.whatsapp.trim())
-      : step === 1
-        ? Boolean(brief.businessGoal.trim() && brief.audience.trim())
-        : step === 2
-          ? Boolean(brief.pagesOrModules.trim())
-          : true;
+  const page = step > 0 ? BRIEFING[brief.projectType][step - 1] : null;
+  const briefing = brief.briefing ?? {};
+  const canNext = page
+    ? pageComplete(page, briefing)
+    : Boolean(brief.name.trim() && brief.whatsapp.replace(/\D/g, "").length >= 10);
+
+  const setAnswer = (id: string, value: string) =>
+    setBrief((b) => ({ ...b, briefing: { ...(b.briefing ?? {}), [id]: value } }));
 
   return (
     <div className="space-y-6">
       <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
-        Brief · etapa {step + 1} de 4
+        Briefing · etapa {step + 1} de {total}
       </p>
 
       {step === 0 && (
@@ -534,6 +557,7 @@ function BriefSteps({
               onChange={(e) => setBrief((b) => ({ ...b, whatsapp: e.target.value }))}
               placeholder="(84) 99999-9999"
               autoComplete="tel"
+              inputMode="tel"
             />
           </Field>
           <Field label="E-mail (opcional)">
@@ -570,130 +594,24 @@ function BriefSteps({
               ))}
             </div>
           </Field>
+          <p className="text-sm leading-relaxed text-3">
+            Nas próximas etapas você descreve a ideia com perguntas prontas. Tudo
+            chega para a gente junto com o pedido — não precisa repetir no WhatsApp.
+          </p>
         </div>
       )}
 
-      {step === 1 && (
-        <div className="space-y-4">
-          <h3 className="font-display text-xl font-semibold text-1">
-            O que você quer alcançar?
-          </h3>
-          <Field label="Objetivo do negócio">
-            <textarea
-              className={`${fieldClass} min-h-[100px] resize-y`}
-              value={brief.businessGoal}
-              onChange={(e) =>
-                setBrief((b) => ({ ...b, businessGoal: e.target.value }))
-              }
-              placeholder="Ex.: receber pedidos de delivery pelo site…"
+      {page && (
+        <div className="space-y-6">
+          <h3 className="font-display text-xl font-semibold text-1">{page.title}</h3>
+          {page.questions.map((q) => (
+            <BriefingField
+              key={q.id}
+              question={q}
+              value={briefing[q.id] ?? ""}
+              onChange={(value) => setAnswer(q.id, value)}
             />
-          </Field>
-          <Field label="Para quem é?">
-            <input
-              className={fieldClass}
-              value={brief.audience}
-              onChange={(e) => setBrief((b) => ({ ...b, audience: e.target.value }))}
-              placeholder="Ex.: clientes da minha cidade, equipe interna…"
-            />
-          </Field>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="space-y-4">
-          <h3 className="font-display text-xl font-semibold text-1">
-            O que o projeto precisa ter?
-          </h3>
-          <Field label="Páginas ou módulos">
-            <textarea
-              className={`${fieldClass} min-h-[100px] resize-y`}
-              value={brief.pagesOrModules}
-              onChange={(e) =>
-                setBrief((b) => ({ ...b, pagesOrModules: e.target.value }))
-              }
-              placeholder="Ex.: home, cardápio, checkout, painel de pedidos…"
-            />
-          </Field>
-          <Field label="Sites de referência (opcional)">
-            <input
-              className={fieldClass}
-              value={brief.references}
-              onChange={(e) =>
-                setBrief((b) => ({ ...b, references: e.target.value }))
-              }
-              placeholder="Links ou nomes de sites que você gosta"
-            />
-          </Field>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="space-y-4">
-          <h3 className="font-display text-xl font-semibold text-1">
-            Detalhes finais
-          </h3>
-          <Field label="Você já tem textos e fotos?">
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["yes", "Sim"],
-                  ["partial", "Parcial"],
-                  ["no", "Ainda não"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setBrief((b) => ({ ...b, contentReady: value }))}
-                  className={cn(
-                    "rounded-[var(--radius-md)] border px-2 py-2.5 text-sm",
-                    brief.contentReady === value
-                      ? "border-sky-400/40 bg-sky-400/10 text-1"
-                      : "border-[var(--line)] text-2",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Field>
-          <Field label="Integrações">
-            <div className="flex flex-wrap gap-2">
-              {INTEGRATION_OPTIONS.map((item) => {
-                const on = brief.integrations.includes(item);
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() =>
-                      setBrief((b) => ({
-                        ...b,
-                        integrations: on
-                          ? b.integrations.filter((i) => i !== item)
-                          : [...b.integrations, item],
-                      }))
-                    }
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-xs",
-                      on
-                        ? "border-sky-400/40 bg-sky-400/10 text-sky-100"
-                        : "border-[var(--line)] text-3",
-                    )}
-                  >
-                    {item}
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-          <Field label="Mais alguma coisa?">
-            <textarea
-              className={`${fieldClass} min-h-[80px] resize-y`}
-              value={brief.notes}
-              onChange={(e) => setBrief((b) => ({ ...b, notes: e.target.value }))}
-              placeholder="Detalhes, prazos desejados, dúvidas…"
-            />
-          </Field>
+          ))}
         </div>
       )}
 
@@ -712,10 +630,94 @@ function BriefSteps({
           onClick={onNext}
           className="btn-primary disabled:opacity-50"
         >
-          {step >= 3 ? "Ver orçamento" : "Continuar"}
+          {step >= total - 1 ? "Ver orçamento" : "Continuar"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
+      {!canNext && (
+        <p className="text-right text-xs text-3">
+          {page
+            ? "Responda as perguntas marcadas com * para continuar."
+            : "Informe seu nome e um WhatsApp com DDD."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Pergunta do briefing: sugestões para tocar + campo para completar. */
+function BriefingField({
+  question: q,
+  value,
+  onChange,
+}: {
+  question: BriefingQuestion;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const ok = answerOk(q, value);
+  const min = q.short ? 3 : MIN_ANSWER;
+  const id = `briefing-${q.id}`;
+
+  return (
+    <div className="space-y-2.5">
+      <label htmlFor={id} className="block text-[0.9375rem] font-medium leading-snug text-1">
+        {q.question}
+        {q.required && (
+          <span className="ml-1 text-sky-300" aria-hidden>
+            *
+          </span>
+        )}
+      </label>
+      {q.hint && <p className="-mt-1 text-sm text-3">{q.hint}</p>}
+
+      {q.suggestions && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={`Sugestões: ${q.question}`}>
+          {q.suggestions.map((sug) => {
+            const on = hasSuggestion(value, sug);
+            return (
+              <button
+                key={sug}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange(toggleSuggestion(value, sug))}
+                className={cn("briefing-chip", on && "is-on")}
+              >
+                {on && <Check className="h-3 w-3" strokeWidth={3} aria-hidden />}
+                {sug}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {q.short ? (
+        <input
+          id={id}
+          className={fieldClass}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={q.placeholder}
+          maxLength={2000}
+          aria-required={q.required}
+        />
+      ) : (
+        <textarea
+          id={id}
+          className={`${fieldClass} min-h-[96px] resize-y`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={q.placeholder}
+          maxLength={2000}
+          aria-required={q.required}
+        />
+      )}
+
+      {q.required && !ok && value.trim().length > 0 && (
+        <p className="text-xs text-amber-200/80">
+          Conte um pouco mais (mínimo {min} caracteres).
+        </p>
+      )}
     </div>
   );
 }
@@ -762,8 +764,8 @@ function QuotePreview({
         {(phase === "brief" || phase === "summary") && brief.name && (
           <div className="bubble bubble-out ml-auto max-w-[90%]">
             {brief.name}
-            {brief.businessGoal
-              ? ` — ${brief.businessGoal.slice(0, 90)}${brief.businessGoal.length > 90 ? "…" : ""}`
+            {brief.briefing?.business
+              ? ` — ${brief.briefing.business.slice(0, 90)}${brief.briefing.business.length > 90 ? "…" : ""}`
               : ""}
           </div>
         )}

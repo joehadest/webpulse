@@ -5,8 +5,10 @@ import {
   createSubscriptionCheckout,
   siteUrl,
 } from "@/lib/mercadopago";
+import { sanitizeBriefing } from "@/lib/briefing";
 import {
   priceFor,
+  withLegacyFields,
   type BriefAnswers,
   type DiagnosisAnswers,
 } from "@/lib/quote-engine";
@@ -101,7 +103,23 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    brief = incoming;
+    // Briefing guiado é obrigatório: as mesmas regras do questionário,
+    // conferidas aqui para ninguém pular pergunta chamando a API direto.
+    const { briefing, missing } = sanitizeBriefing(incoming.projectType, incoming.briefing);
+    if (missing) {
+      return NextResponse.json(
+        { error: `Responda no briefing: “${missing.question}”` },
+        { status: 400 },
+      );
+    }
+    brief = withLegacyFields({
+      ...incoming,
+      name: incoming.name.trim().slice(0, 120),
+      whatsapp: incoming.whatsapp.trim().slice(0, 40),
+      email: (incoming.email ?? "").trim().slice(0, 200),
+      integrations: [],
+      briefing,
+    });
 
     // Preço vem SEMPRE do servidor (priceFor) — nunca do navegador.
     const pricing = priceFor(brief.projectType as "landing" | "system");

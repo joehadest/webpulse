@@ -8,7 +8,12 @@ import { BriefingList } from "@/components/quote/briefing-list";
 import { requireAdmin } from "@/lib/admin";
 import { formatBRL, intervalLabel } from "@/lib/catalog";
 import { refCode } from "@/lib/payment-contact";
-import { formatBRLFromCents } from "@/lib/quote-engine";
+import {
+  billingOf,
+  formatBRLFromCents,
+  freeMaintenanceUntil,
+  quotePriceText,
+} from "@/lib/quote-engine";
 import { createServiceClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import type {
@@ -42,10 +47,10 @@ const quoteStatus: Record<ProjectQuoteStatus, { label: string; pill: string }> =
 };
 
 const monthlyLabel: Record<MonthlyStatus, { label: string; pill: string }> = {
-  pending: { label: "Mensal não ativada", pill: "pill-muted" },
-  active: { label: "Mensal ativa", pill: "pill-green" },
-  paused: { label: "Mensal pausada", pill: "pill-orange" },
-  canceled: { label: "Mensal cancelada", pill: "pill-muted" },
+  pending: { label: "Assinatura não ativada", pill: "pill-muted" },
+  active: { label: "Assinatura ativa", pill: "pill-green" },
+  paused: { label: "Assinatura pausada", pill: "pill-orange" },
+  canceled: { label: "Assinatura cancelada", pill: "pill-muted" },
 };
 
 const subStatus: Record<SubscriptionStatus, { label: string; pill: string }> = {
@@ -66,7 +71,7 @@ const FILTERS = [
 
 const OK_TEXT: Record<string, string> = {
   status: "Status do pedido atualizado.",
-  mensal: "Manutenção mensal cancelada.",
+  mensal: "Assinatura do pedido cancelada.",
   assinatura: "Assinatura cancelada.",
 };
 const WARN_TEXT: Record<string, string> = {
@@ -121,9 +126,11 @@ export default async function AdminPage({
   const emailById = new Map((usersPage?.users ?? []).map((u) => [u.id, u.email ?? ""]));
 
   const count = (s: ProjectQuoteStatus) => quotes.filter((q) => q.status === s).length;
+  // Só assinaturas confirmadas pelo Mercado Pago; anual entra dividida por 12.
   const monthlyRevenue =
-    quotes.filter((q) => q.monthly_status === "active" || (q.project_type === "system" && ["paid", "in_progress", "done"].includes(q.status)))
-      .reduce((sum, q) => sum + q.monthly_cents, 0) +
+    quotes
+      .filter((q) => q.monthly_status === "active" && !["canceled", "refunded"].includes(q.status))
+      .reduce((sum, q) => sum + (billingOf(q) === "annual" ? Math.round(q.monthly_cents / 12) : q.monthly_cents), 0) +
     subs
       .filter((s) => s.status === "active" && s.plan)
       .reduce((sum, s) => sum + (s.plan!.interval === "year" ? Math.round(s.plan!.price_cents / 12) : s.plan!.price_cents), 0);
@@ -227,15 +234,21 @@ export default async function AdminPage({
                           </h3>
                           <p className="mono mt-1 text-xs text-3">
                             {ref} · {formatDate(quote.created_at)}
-                            {quote.setup_cents > 0 && <> · criação {formatBRLFromCents(quote.setup_cents)}</>}
                             {" · "}
-                            {formatBRLFromCents(quote.monthly_cents)}/mês
+                            {quotePriceText(quote)}
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <span className={cn("pill", status.pill)}>{status.label}</span>
-                          {quote.project_type === "landing" && (
+                          {quote.setup_cents === 0 && (
                             <span className={cn("pill", monthly.pill)}>{monthly.label}</span>
+                          )}
+                          {quote.setup_cents > 0 && quote.setup_paid_at && (
+                            <span className="pill pill-muted">
+                              {freeMaintenanceUntil(quote.setup_paid_at).getTime() > Date.now()
+                                ? `Manutenção grátis até ${formatDate(freeMaintenanceUntil(quote.setup_paid_at).toISOString()).slice(0, 8)}`
+                                : "Manutenção avulsa"}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -283,10 +296,9 @@ export default async function AdminPage({
                           </button>
                         </form>
 
-                        {quote.project_type === "landing" &&
-                          (quote.monthly_status === "active" || quote.monthly_status === "paused") && (
+                        {(quote.monthly_status === "active" || quote.monthly_status === "paused") && (
                             <details className="admin-confirm">
-                              <summary>Cancelar manutenção mensal</summary>
+                              <summary>Cancelar assinatura</summary>
                               <form action={cancelQuoteMonthly} className="mt-2 flex flex-wrap items-center gap-2">
                                 <input type="hidden" name="id" value={quote.id} />
                                 <span className="text-sm text-2">Cancela a cobrança no Mercado Pago.</span>

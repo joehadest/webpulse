@@ -33,7 +33,7 @@ create trigger project_quotes_set_updated_at
 
 alter table public.project_quotes enable row level security;
 
-grant select, insert, update on table public.project_quotes to authenticated;
+grant select on table public.project_quotes to authenticated;
 grant all on table public.project_quotes to service_role;
 
 drop policy if exists "quotes_own_read" on public.project_quotes;
@@ -43,14 +43,5 @@ create policy "quotes_own_read"
   using (auth.uid() = user_id);
 
 drop policy if exists "quotes_own_insert" on public.project_quotes;
-create policy "quotes_own_insert"
-  on public.project_quotes for insert
-  to authenticated
-  with check (auth.uid() = user_id);
 
 drop policy if exists "quotes_own_update" on public.project_quotes;
-create policy "quotes_own_update"
-  on public.project_quotes for update
-  to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);

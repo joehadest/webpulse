@@ -13,7 +13,13 @@ import { isAdminUser } from "@/lib/admin";
 import { formatBRL, getAccessUrls, getUserSubscriptions, intervalLabel } from "@/lib/catalog";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { orderWhatsappLink, paymentWhatsappLink, refCode } from "@/lib/payment-contact";
-import { formatBRLFromCents } from "@/lib/quote-engine";
+import {
+  MAINTENANCE_CENTS,
+  billingOf,
+  formatBRLFromCents,
+  freeMaintenanceUntil,
+  quotePriceText,
+} from "@/lib/quote-engine";
 import { getUserQuotes } from "@/lib/quotes";
 import { displayName } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -92,6 +98,9 @@ function WhatsAppLink({ href, children }: { href: string; children: ReactNode })
 const quoteTitle = (quote: ProjectQuote) =>
   quote.project_type === "landing" ? "Landing / site" : "Sistema com banco";
 
+/** Site pago à vista: manutenção grátis por 6 meses, depois avulsa. */
+const isUpfront = (quote: ProjectQuote) => quote.setup_cents > 0;
+
 function quoteContactIntro(quote: ProjectQuote) {
   if (quote.status === "awaiting_payment")
     return {
@@ -100,21 +109,26 @@ function quoteContactIntro(quote: ProjectQuote) {
     };
   if (quote.status === "paid" || quote.status === "in_progress")
     return { label: "Falar sobre o projeto", intro: "Olá! Queria falar sobre o andamento do meu projeto." };
+  if (quote.status === "done" && isUpfront(quote))
+    return { label: "Pedir manutenção no WhatsApp", intro: "Olá! Preciso de uma manutenção no meu site." };
   if (quote.monthly_status === "active")
     return {
-      label: "Alterar ou cancelar manutenção",
-      intro: "Olá! Queria alterar ou cancelar a manutenção mensal do meu site.",
+      label: "Alterar ou cancelar assinatura",
+      intro: "Olá! Queria alterar ou cancelar a assinatura do meu projeto.",
     };
   return { label: "Falar no WhatsApp", intro: "Olá! Queria falar sobre este pedido." };
 }
 
 function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number; email: string }) {
-  const answers = quote.answers as Parameters<typeof BriefingList>[0]["answers"] & {
-    monthly_init_point?: string | null;
-  };
+  const answers = quote.answers as Parameters<typeof BriefingList>[0]["answers"];
   const status = quoteStatus[quote.status] ?? quoteStatus.draft;
   const inFlow = !["refunded", "canceled"].includes(quote.status);
-  const setupPaid = ["paid", "in_progress", "done"].includes(quote.status);
+  const delivered = quote.status === "done";
+  const freeUntil =
+    isUpfront(quote) && quote.setup_paid_at && ["paid", "in_progress", "done"].includes(quote.status)
+      ? freeMaintenanceUntil(quote.setup_paid_at)
+      : null;
+  const freeActive = freeUntil !== null && freeUntil.getTime() > Date.now();
   const monthlyActive = quote.monthly_status === "active";
   const contact = quoteContactIntro(quote);
 
@@ -126,8 +140,7 @@ function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number
             {quoteTitle(quote)}
           </h3>
           <p className="mono mt-1 text-xs text-3">
-            {quote.setup_cents > 0 && <>Criação {formatBRLFromCents(quote.setup_cents)} · </>}
-            {formatBRLFromCents(quote.monthly_cents)}/mês · pedido {refCode(quote.id)} · {formatDate(quote.created_at)}
+            {quotePriceText(quote)} · pedido {refCode(quote.id)} · {formatDate(quote.created_at)}
           </p>
         </div>
         <span className={cn("pill", status.pill)}>{status.label}</span>
@@ -147,6 +160,13 @@ function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number
       {(quote.status === "paid" || quote.status === "in_progress") && (
         <p className="mt-4 text-sm text-2">Prazo: até 2 semanas após a confirmação do pagamento.</p>
       )}
+      {freeUntil && (
+        <p className="mt-4 text-sm text-2">
+          {freeActive
+            ? `Manutenção grátis até ${formatDate(freeUntil.toISOString())}. Depois, ${formatBRLFromCents(MAINTENANCE_CENTS)} por manutenção, só quando precisar.`
+            : `O período grátis terminou em ${formatDate(freeUntil.toISOString())}. Cada manutenção custa ${formatBRLFromCents(MAINTENANCE_CENTS)}, sem cobrança automática.`}
+        </p>
+      )}
       {quote.status === "refunded" && (
         <p className="mt-4 text-sm text-2">O pagamento foi estornado. Se não reconhece isso, fale com a gente no WhatsApp.</p>
       )}
@@ -154,14 +174,11 @@ function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number
       <div className="mt-5 flex flex-wrap items-center gap-3 empty:hidden">
         {quote.status === "awaiting_payment" && <PayQuoteButton quoteId={quote.id} />}
 
-        {quote.project_type === "landing" && setupPaid && quote.status !== "done" && (
-          monthlyActive ? (
-            <span className="pill pill-green">Manutenção mensal ativa</span>
-          ) : answers.monthly_init_point ? (
-            <a href={answers.monthly_init_point} className="btn-ghost h-10 px-5 text-sm">
-              Ativar manutenção mensal
-            </a>
-          ) : null
+        {monthlyActive && !delivered && <span className="pill pill-green">Assinatura ativa</span>}
+        {monthlyActive && delivered && (
+          <span className="pill pill-green">
+            Assinatura {billingOf(quote) === "annual" ? "anual" : "mensal"} ativa
+          </span>
         )}
 
         <WhatsAppLink
@@ -283,10 +300,7 @@ export default async function DashboardPage({
     ? {
         ref: refCode(refQuote.id),
         item: quoteTitle(refQuote),
-        amount:
-          refQuote.setup_cents > 0
-            ? `${formatBRLFromCents(refQuote.setup_cents)} (criação)`
-            : `${formatBRLFromCents(refQuote.monthly_cents)}/mês`,
+        amount: quotePriceText(refQuote),
       }
     : refSub
       ? {

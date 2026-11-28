@@ -34,7 +34,9 @@ import {
   diagnose,
   formatBRLFromCents,
   priceFor,
+  priceText,
   withLegacyFields,
+  type BillingPlan,
   type BriefAnswers,
   type DiagnosisAnswers,
   type ProjectType,
@@ -63,6 +65,7 @@ const emptyBrief = (projectType: "landing" | "system"): BriefAnswers => ({
   integrations: [],
   notes: "",
   projectType,
+  billing: "monthly",
   briefing: {},
 });
 
@@ -101,11 +104,15 @@ export function QuoteFunnel() {
         );
       }
       if (draft.brief?.name) {
-        const restored = { ...draft.brief, briefing: draft.brief.briefing ?? {} };
+        const restored: BriefAnswers = {
+          ...draft.brief,
+          billing: draft.brief.billing ?? "monthly",
+          briefing: draft.brief.briefing ?? {},
+        };
         setBrief(restored);
         // Rascunho antigo/incompleto volta para o briefing em vez do resumo.
         const pages = BRIEFING[restored.projectType];
-        const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing));
+        const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing ?? {}));
         if (firstOpen === -1) setPhase("summary");
         else {
           setBriefStep(firstOpen + 1);
@@ -129,9 +136,9 @@ export function QuoteFunnel() {
   const pricing = useMemo(
     () =>
       brief.projectType === "landing" || brief.projectType === "system"
-        ? priceFor(brief.projectType)
+        ? priceFor(brief.projectType, brief.billing)
         : null,
-    [brief.projectType],
+    [brief.projectType, brief.billing],
   );
 
   function pickDiagnosis(
@@ -306,25 +313,20 @@ export function QuoteFunnel() {
                   {diagnosisResult.type !== "saas_ready" && (
                     <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
                       <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
-                        Modelo de preço
+                        Você escolhe como pagar
                       </p>
-                      {diagnosisResult.type === "landing" ? (
-                        <p className="mt-2 text-1">
-                          <span className="font-display text-2xl font-bold">
-                            {formatBRLFromCents(priceFor("landing").setupCents)}
-                          </span>
-                          <span className="text-[var(--text-3)]"> criação</span>
-                          {" + "}
-                          <span className="text-sky-300">
-                            {formatBRLFromCents(priceFor("landing").monthlyCents)}/mês
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-1">
-                          <span className="font-display text-2xl font-bold text-sky-300">
-                            {formatBRLFromCents(priceFor("system").monthlyCents)}
-                          </span>
-                          <span className="text-[var(--text-3)]"> /mês</span>
+                      <p className="mt-2 text-1">
+                        <span className="font-display text-2xl font-bold text-sky-300">
+                          {priceText(priceFor(diagnosisResult.type, "monthly"))}
+                        </span>
+                        <span className="text-[var(--text-3)]"> ou </span>
+                        <span className="font-display text-2xl font-bold">
+                          {priceText(priceFor(diagnosisResult.type, "annual"))}
+                        </span>
+                      </p>
+                      {diagnosisResult.type === "landing" && (
+                        <p className="mt-1.5 text-sm text-2">
+                          À vista inclui 6 meses de manutenção grátis.
                         </p>
                       )}
                     </div>
@@ -401,25 +403,16 @@ export function QuoteFunnel() {
                   <h3 className="font-display text-2xl font-semibold text-1">
                     {pricing.label}
                   </h3>
-                  <div className="rounded-[var(--radius-md)] border border-sky-400/25 bg-sky-400/5 p-5">
-                    {pricing.setupCents > 0 && (
-                      <p className="text-1">
-                        Criação:{" "}
-                        <strong>{formatBRLFromCents(pricing.setupCents)}</strong>
-                      </p>
-                    )}
-                    <p className="mt-1 text-1">
-                      Mensalidade:{" "}
-                      <strong className="text-sky-300">
-                        {formatBRLFromCents(pricing.monthlyCents)}/mês
-                      </strong>
-                    </p>
-                    <p className="mt-4 text-sm text-[var(--text-2)]">
-                      O pagamento reserva o projeto. A entrega fica pronta em até{" "}
-                      <strong className="text-1">{DELIVERY_WEEKS} semanas</strong> —
-                      o site não fica pronto na hora.
-                    </p>
-                  </div>
+                  <PlanPicker
+                    projectType={pricing.projectType}
+                    value={pricing.billing}
+                    onChange={(billing) => setBrief((b) => ({ ...b, billing }))}
+                  />
+                  <p className="text-sm text-[var(--text-2)]">
+                    O pagamento reserva o projeto. A entrega fica pronta em até{" "}
+                    <strong className="text-1">{DELIVERY_WEEKS} semanas</strong> — o
+                    projeto não fica pronto na hora.
+                  </p>
 
                   <ul className="space-y-2 text-sm text-2">
                     {[
@@ -722,6 +715,63 @@ function BriefingField({
   );
 }
 
+/** Mensal ou anual/à vista — o valor cobrado é sempre o do servidor. */
+function PlanPicker({
+  projectType,
+  value,
+  onChange,
+}: {
+  projectType: "landing" | "system";
+  value: BillingPlan;
+  onChange: (value: BillingPlan) => void;
+}) {
+  const options: { id: BillingPlan; name: string; note: string }[] = [
+    {
+      id: "monthly",
+      name: "Mensal",
+      note: "Sem pagamento de entrada. Cobrança mensal pelo Mercado Pago.",
+    },
+    projectType === "landing"
+      ? {
+          id: "annual",
+          name: "À vista",
+          note: "6 meses de manutenção grátis. Depois, R$ 120 por manutenção, só quando precisar.",
+        }
+      : {
+          id: "annual",
+          name: "Anual",
+          note: "Uma cobrança por ano. Equivale a 2 meses grátis em relação ao mensal.",
+        },
+  ];
+
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-3 text-[0.9375rem] font-medium text-1">Escolha como pagar</legend>
+      {options.map((opt) => (
+        <label key={opt.id} className={cn("plan-option", value === opt.id && "is-on")}>
+          <input
+            type="radio"
+            name="billing"
+            value={opt.id}
+            checked={value === opt.id}
+            onChange={() => onChange(opt.id)}
+            className="mt-1 accent-sky-400"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-medium text-1">{opt.name}</span>
+              <span className="font-display text-xl font-semibold text-sky-300">
+                {priceText(priceFor(projectType, opt.id))}
+              </span>
+            </span>
+            <span className="mt-1 block text-sm leading-relaxed text-2">{opt.note}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function QuotePreview({
   phase,
   diagStep,
@@ -770,7 +820,7 @@ function QuotePreview({
           </div>
         )}
 
-        {pricing && (phase === "summary" || phase === "result") && (
+        {pricing && phase === "summary" && (
           <div className="mt-auto rounded-[var(--radius-md)] border border-white/[0.08] bg-black/30 p-4">
             <p className="mono flex items-center gap-2 text-[10px] uppercase tracking-[0.08em] text-sky-300">
               <Sparkles className="h-3 w-3" />
@@ -779,15 +829,7 @@ function QuotePreview({
             <p className="mt-2 font-display text-lg font-semibold text-1">
               {pricing.label}
             </p>
-            <p className="mt-1 text-sm text-2">
-              {pricing.setupCents > 0 && (
-                <>
-                  {formatBRLFromCents(pricing.setupCents)} criação
-                  {" · "}
-                </>
-              )}
-              {formatBRLFromCents(pricing.monthlyCents)}/mês
-            </p>
+            <p className="mt-1 text-sm text-2">{priceText(pricing)}</p>
           </div>
         )}
 

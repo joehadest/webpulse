@@ -19,7 +19,7 @@ const faqs = [
   {
     question: "Quanto custa um site ou sistema?",
     answer:
-      "No site você monta o orçamento respondendo o questionário. Landing / site sem banco: R$ 1.200 de criação + R$ 120/mês de manutenção. Sistema com banco (delivery, painéis, pedidos): R$ 120/mês. Se encaixar no Gestão Pro pronto, você assina direto na loja.",
+      "No site você monta o orçamento respondendo o questionário. Landing / site: R$ 120/mês, ou R$ 1.200 à vista com 6 meses de manutenção grátis. Sistema com banco (delivery, painéis, pedidos): R$ 120/mês ou R$ 1.200/ano. O Gestão Pro pronto você assina direto na loja, pelos mesmos valores.",
   },
   {
     question: "Qual é o prazo de entrega?",
@@ -39,12 +39,12 @@ const faqs = [
   {
     question: "Tem suporte depois da entrega?",
     answer:
-      "Tem. O período de suporte combinado já vem incluso no projeto, cobrindo correções e ajustes. Depois disso, dá para contratar manutenção mensal para novas funcionalidades e atualizações contínuas.",
+      "Tem. No site pago à vista, os 6 primeiros meses de manutenção são grátis; depois, cada manutenção custa R$ 120, pedida pelo WhatsApp, sem cobrança automática.",
   },
   {
     question: "Como funciona o pagamento?",
     answer:
-      "Você descreve a ideia no questionário, vê o valor e paga no site pelo Mercado Pago (com login). Landing cobra a criação e a mensalidade; sistema com banco cobra a mensalidade. Também dá para mandar o resumo no WhatsApp se preferir conversar antes.",
+      "Você descreve a ideia no questionário, vê o valor e paga no site pelo Mercado Pago (com login). Antes de pagar você escolhe o plano: mensal, anual (sistema) ou à vista (site). Também dá para mandar o resumo no WhatsApp se preferir conversar antes.",
   },
   {
     question: "Você atende fora da minha cidade?",

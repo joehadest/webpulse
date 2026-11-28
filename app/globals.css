@@ -1306,6 +1306,29 @@
     border-color: rgba(56, 189, 248, 0.4);
   }
 
+  /* Escolha de plano no orçamento */
+  .plan-option {
+    display: flex;
+    gap: 0.75rem;
+    cursor: pointer;
+    padding: 1rem 1.125rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .plan-option:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .plan-option.is-on {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.07);
+  }
+
   /* Sugestões do briefing: toque para preencher */
   .briefing-chip {
     display: inline-flex;

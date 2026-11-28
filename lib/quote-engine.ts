@@ -2,8 +2,11 @@
 
 import { briefingEntries, type Briefing } from "@/lib/briefing";
 
-export const SETUP_LANDING_CENTS = 120_000; // R$ 1.200
-export const MONTHLY_CENTS = 12_000; // R$ 120
+export const MONTHLY_CENTS = 12_000; // R$ 120/mês
+export const YEARLY_CENTS = 120_000; // R$ 1.200/ano (sistema)
+export const SITE_UPFRONT_CENTS = 120_000; // R$ 1.200 à vista (site)
+export const FREE_MAINTENANCE_MONTHS = 6; // incluídos no site à vista
+export const MAINTENANCE_CENTS = 12_000; // R$ 120 por manutenção avulsa
 export const DELIVERY_WEEKS = 2;
 
 export type ProjectType = "landing" | "system" | "saas_ready";
@@ -35,6 +38,8 @@ export type BriefAnswers = {
   integrations: string[];
   notes: string;
   projectType: Exclude<ProjectType, "saas_ready">;
+  /** Plano de pagamento escolhido no orçamento. */
+  billing?: BillingPlan;
   /** Respostas do briefing guiado (lib/briefing.ts). */
   briefing?: Briefing;
 };
@@ -55,9 +60,15 @@ export function withLegacyFields(brief: BriefAnswers): BriefAnswers {
   };
 }
 
+/** Como o cliente escolheu pagar. */
+export type BillingPlan = "monthly" | "annual";
+
 export type Pricing = {
   projectType: Exclude<ProjectType, "saas_ready">;
+  billing: BillingPlan;
+  /** Pagamento único (site à vista). */
   setupCents: number;
+  /** Valor recorrente: por mês, ou por ano no sistema anual. */
   monthlyCents: number;
   label: string;
   summary: string;
@@ -171,7 +182,7 @@ export function diagnose(answers: DiagnosisAnswers): {
       type: "system",
       title: "Sistema com banco de dados",
       description:
-        "Seu caso pede operação contínua — pedidos, histórico ou login. O modelo é mensalidade, e o projeto é construído sob medida em até 2 semanas após o pagamento.",
+        "Seu caso pede operação contínua — pedidos, histórico ou login. Você escolhe assinatura mensal ou anual, e o projeto é construído sob medida em até 2 semanas após o pagamento.",
       next: "brief",
     };
   }
@@ -180,30 +191,61 @@ export function diagnose(answers: DiagnosisAnswers): {
     type: "landing",
     title: "Landing / site institucional",
     description:
-      "Seu foco é presença online com conteúdo estável. O investimento é a criação do site + uma mensalidade leve de manutenção.",
+      "Seu foco é presença online com conteúdo estável. Você escolhe: mensalidade, ou pagamento único com 6 meses de manutenção grátis.",
     next: "brief",
   };
 }
 
 export function priceFor(
   projectType: Exclude<ProjectType, "saas_ready">,
+  billing: BillingPlan = "monthly",
 ): Pricing {
+  const label = projectType === "landing" ? "Landing / site" : "Sistema com banco";
+  const base = { projectType, billing, label };
+
+  if (billing === "monthly") {
+    return { ...base, setupCents: 0, monthlyCents: MONTHLY_CENTS, summary: "Assinatura mensal" };
+  }
   if (projectType === "landing") {
     return {
-      projectType,
-      setupCents: SETUP_LANDING_CENTS,
-      monthlyCents: MONTHLY_CENTS,
-      label: "Landing / site",
-      summary: "Criação + manutenção mensal",
+      ...base,
+      setupCents: SITE_UPFRONT_CENTS,
+      monthlyCents: 0,
+      summary: `Pagamento único com ${FREE_MAINTENANCE_MONTHS} meses de manutenção grátis`,
     };
   }
-  return {
-    projectType,
-    setupCents: 0,
-    monthlyCents: MONTHLY_CENTS,
-    label: "Sistema com banco",
-    summary: "Assinatura mensal sob medida",
-  };
+  return { ...base, setupCents: 0, monthlyCents: YEARLY_CENTS, summary: "Assinatura anual" };
+}
+
+/** Plano de um pedido salvo no banco. */
+export function billingOf(quote: { setup_cents: number; answers?: unknown }): BillingPlan {
+  const billing = (quote.answers as { billing?: string } | null | undefined)?.billing;
+  if (billing === "annual" || billing === "monthly") return billing;
+  return quote.setup_cents > 0 ? "annual" : "monthly";
+}
+
+/** "R$ 120,00/mês", "R$ 1.200,00/ano" ou "R$ 1.200,00 à vista". */
+export function priceText(price: { setupCents: number; monthlyCents: number; billing: BillingPlan }) {
+  if (price.setupCents > 0) return `${formatBRLFromCents(price.setupCents)} à vista`;
+  return `${formatBRLFromCents(price.monthlyCents)}/${price.billing === "annual" ? "ano" : "mês"}`;
+}
+
+export function quotePriceText(quote: { setup_cents: number; monthly_cents: number; answers?: unknown }) {
+  return priceText({
+    setupCents: quote.setup_cents,
+    monthlyCents: quote.monthly_cents,
+    billing: billingOf(quote),
+  });
+}
+
+/** Fim da manutenção grátis (6 meses após o pagamento à vista). */
+export function freeMaintenanceUntil(paidAt: string) {
+  const date = new Date(paidAt);
+  const day = date.getDate();
+  date.setMonth(date.getMonth() + FREE_MAINTENANCE_MONTHS);
+  // 31/08 + 6 meses cairia em março: recua para o último dia de fevereiro.
+  if (date.getDate() !== day) date.setDate(0);
+  return date;
 }
 
 export function formatBRLFromCents(cents: number) {
@@ -228,10 +270,7 @@ export function composeQuoteWhatsApp(params: {
     brief.email ? `E-mail: ${brief.email}` : null,
     diagnosisTitle ? `Enquadramento: ${diagnosisTitle}` : null,
     `Tipo: ${pricing.label}`,
-    pricing.setupCents > 0
-      ? `Setup: ${formatBRLFromCents(pricing.setupCents)}`
-      : null,
-    `Mensal: ${formatBRLFromCents(pricing.monthlyCents)}`,
+    `Plano: ${priceText(pricing)} (${pricing.summary})`,
     "",
     ...(entries.length
       ? entries.map((e) => `*${e.question}*\n${e.answer}\n`)

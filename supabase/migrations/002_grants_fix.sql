@@ -2,9 +2,11 @@
 -- Seguro reexecutar.
 
 grant usage on schema public to anon, authenticated, service_role;
-grant select on table public.products to anon, authenticated, service_role;
+-- sem access_url para o público (ver 004)
+grant select (id, slug, name, description, access_notes, active, created_at)
+  on table public.products to anon, authenticated;
 grant select on table public.plans to anon, authenticated, service_role;
-grant select, insert on table public.subscriptions to authenticated;
+grant select on table public.subscriptions to authenticated;
 grant all on table public.subscriptions to service_role;
 grant all on table public.products to service_role;
 grant all on table public.plans to service_role;
@@ -32,10 +34,6 @@ create policy "subscriptions_own_read"
   using (auth.uid() = user_id);
 
 drop policy if exists "subscriptions_own_insert" on public.subscriptions;
-create policy "subscriptions_own_insert"
-  on public.subscriptions for insert
-  to authenticated
-  with check (auth.uid() = user_id);
 
 -- Seed se faltar
 insert into public.products (slug, name, description, access_url, access_notes, active)
@@ -50,7 +48,7 @@ values (
 on conflict (slug) do nothing;
 
 insert into public.plans (product_id, name, price_cents, currency, interval, active)
-select p.id, 'Mensal', 9700, 'BRL', 'month', true
+select p.id, 'Mensal', 12000, 'BRL', 'month', true
 from public.products p
 where p.slug = 'gestao-pro'
   and not exists (
@@ -59,7 +57,7 @@ where p.slug = 'gestao-pro'
   );
 
 insert into public.plans (product_id, name, price_cents, currency, interval, active)
-select p.id, 'Anual', 97000, 'BRL', 'year', true
+select p.id, 'Anual', 120000, 'BRL', 'year', true
 from public.products p
 where p.slug = 'gestao-pro'
   and not exists (

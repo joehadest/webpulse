@@ -7,6 +7,7 @@ import {
 } from "@/lib/mercadopago";
 import { sanitizeBriefing } from "@/lib/briefing";
 import {
+  billingOf,
   priceFor,
   withLegacyFields,
   type BriefAnswers,
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     // Retomada pelo painel: só orçamento do próprio usuário, ainda em aberto.
     const { data: existing } = await admin
       .from("project_quotes")
-      .select("id, status, project_type, answers")
+      .select("id, status, project_type, setup_cents, answers")
       .eq("id", body.quoteId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -81,11 +82,12 @@ export async function POST(request: Request) {
     brief = {
       ...(existing.answers as BriefAnswers),
       projectType: existing.project_type as BriefAnswers["projectType"],
+      billing: billingOf(existing),
     };
     quoteId = existing.id as string;
 
     // Preço atual do servidor (o webhook confere o valor contra isto).
-    const current = priceFor(existing.project_type as "landing" | "system");
+    const current = priceFor(brief.projectType, brief.billing);
     await admin
       .from("project_quotes")
       .update({ setup_cents: current.setupCents, monthly_cents: current.monthlyCents })
@@ -103,6 +105,10 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    if (incoming.billing !== "monthly" && incoming.billing !== "annual") {
+      return NextResponse.json({ error: "Escolha o plano de pagamento." }, { status: 400 });
+    }
+
     // Briefing guiado é obrigatório: as mesmas regras do questionário,
     // conferidas aqui para ninguém pular pergunta chamando a API direto.
     const { briefing, missing } = sanitizeBriefing(incoming.projectType, incoming.briefing);
@@ -122,7 +128,7 @@ export async function POST(request: Request) {
     });
 
     // Preço vem SEMPRE do servidor (priceFor) — nunca do navegador.
-    const pricing = priceFor(brief.projectType as "landing" | "system");
+    const pricing = priceFor(brief.projectType, brief.billing);
     const fields = {
       diagnosis: body.diagnosis
         ? { answers: body.diagnosis, title: body.diagnosisTitle ?? null }
@@ -143,6 +149,10 @@ export async function POST(request: Request) {
       .select("id")
       .eq("user_id", user.id)
       .eq("project_type", brief.projectType)
+      // Mesmo plano: trocar de plano abre outro pedido, assim um link antigo
+      // do Mercado Pago continua apontando para o pedido e o valor certos.
+      .eq("setup_cents", pricing.setupCents)
+      .eq("monthly_cents", pricing.monthlyCents)
       .eq("status", "awaiting_payment")
       .gte("created_at", since)
       .order("created_at", { ascending: false })
@@ -185,25 +195,24 @@ export async function POST(request: Request) {
     }
   }
 
-  const pricing = priceFor(brief.projectType as "landing" | "system");
+  const pricing = priceFor(brief.projectType, brief.billing);
   // &ref= identifica o pedido no retorno: o painel monta a mensagem de
   // confirmação para o WhatsApp com o código certo.
   const backUrl = `${siteUrl()}/dashboard?checkout=success&quote=1&ref=${quoteId}`;
 
   try {
-    // Landing: cobra setup (preferência) e cria assinatura mensal.
-    // Sistema: só assinatura mensal.
+    // Site à vista: pagamento único, sem cobrança automática depois.
+    // Planos mensal e anual: assinatura no Mercado Pago.
     if (pricing.setupCents > 0) {
       const preference = await createPreferenceCheckout({
-        title: `WebPulse — criação (${pricing.label})`,
+        title: `WebPulse — ${pricing.label} (inclui 6 meses de manutenção)`,
         amount: pricing.setupCents / 100,
         payerEmail: user.email,
         externalReference: `quote:${quoteId}:setup`,
         backUrl,
       });
 
-      const initPoint =
-        preference.init_point || preference.sandbox_init_point;
+      const initPoint = preference.init_point || preference.sandbox_init_point;
 
       if (!initPoint) {
         return NextResponse.json(
@@ -212,50 +221,13 @@ export async function POST(request: Request) {
         );
       }
 
-      let monthlyInitPoint: string | undefined;
-      if (pricing.monthlyCents > 0) {
-        try {
-          const sub = await createSubscriptionCheckout({
-            reason: `WebPulse — manutenção mensal (${pricing.label})`,
-            amount: pricing.monthlyCents / 100,
-            interval: "month",
-            payerEmail: user.email,
-            externalReference: `quote:${quoteId}:monthly`,
-            backUrl,
-          });
-          monthlyInitPoint =
-            (sub as { init_point?: string; sandbox_init_point?: string })
-              .init_point ||
-            (sub as { sandbox_init_point?: string }).sandbox_init_point;
-          if (sub.id) {
-            await admin
-              .from("project_quotes")
-              .update({
-                mp_preapproval_id: String(sub.id),
-                answers: {
-                  ...brief,
-                  monthly_init_point: monthlyInitPoint ?? null,
-                },
-              })
-              .eq("id", quoteId);
-          }
-        } catch (err) {
-          console.error("quote monthly preapproval", err);
-        }
-      }
-
-      return NextResponse.json({
-        initPoint,
-        quoteId,
-        mode: "setup",
-        monthlyInitPoint,
-      });
+      return NextResponse.json({ initPoint, quoteId, mode: "payment" });
     }
 
     const sub = await createSubscriptionCheckout({
-      reason: `WebPulse — ${pricing.label}`,
+      reason: `WebPulse — ${pricing.label} (${pricing.summary.toLowerCase()})`,
       amount: pricing.monthlyCents / 100,
-      interval: "month",
+      interval: pricing.billing === "annual" ? "year" : "month",
       payerEmail: user.email,
       externalReference: `quote:${quoteId}`,
       backUrl,

@@ -14,9 +14,14 @@ export function getMercadoPagoClient() {
 }
 
 export function siteUrl() {
-  return (
+  const base =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000"
+    "http://localhost:3000";
+  // O domínio sem www redireciona (307) para www, e o aviso de pagamento do
+  // Mercado Pago não segue redirecionamento: usa o endereço final direto.
+  return base.replace(
+    /^https:\/\/webpulseservicos\.com(?=$|\/)/,
+    "https://www.webpulseservicos.com",
   );
 }
 

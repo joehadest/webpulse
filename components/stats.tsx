@@ -5,8 +5,9 @@ import { Reveal } from "@/components/ui/reveal";
 import { siteConfig } from "@/lib/site-config";
 
 /**
- * "30 dias" → contador de 0 a 30 + " dias". O número animado é decorativo
+ * "6 meses" → contador de 0 a 6 + " meses". O número animado é decorativo
  * (aria-hidden); leitores de tela recebem o valor real, inteiro.
+ * Unidade escrita por extenso sai menor, para caber em uma linha no celular.
  */
 function StatValue({ value }: { value: string }) {
   const match = /^(\d+)(.*)$/.exec(value);
@@ -16,9 +17,9 @@ function StatValue({ value }: { value: string }) {
   return (
     <>
       <span className="sr-only">{value}</span>
-      <span aria-hidden>
+      <span aria-hidden className="whitespace-nowrap">
         <span className="count" style={{ "--to": Number(digits) } as CSSProperties} />
-        {suffix}
+        {suffix.startsWith(" ") ? <span className="text-[0.6em]">{suffix}</span> : suffix}
       </span>
     </>
   );

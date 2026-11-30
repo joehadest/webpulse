@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ArrowRight, MessageCircle } from "lucide-react";
+import { HeroLogo } from "@/components/hero-logo";
 import { SplitWords } from "@/components/ui/reveal";
 import { ChatPresence } from "@/components/ui/chrome";
 import { whatsappLink } from "@/lib/site-config";
@@ -8,7 +9,8 @@ import { whatsappLink } from "@/lib/site-config";
  * HERO — "O pulso"
  *
  * Ato 1 (ao carregar): uma linha de ECG atravessa a tela e desenha o "W"
- * da marca — que é, literalmente, um batimento. Depois ele passa a pulsar.
+ * da marca — que é, literalmente, um batimento. O traço vira o W em 3D
+ * (components/hero-logo.tsx), que gira de leve e passa a pulsar.
  *
  * Ato 2 (ao rolar, tela fixa): o W se achata de volta numa linha, a linha
  * vira a borda de uma janela e um site se constrói em 4 etapas: briefing,
@@ -36,38 +38,12 @@ function PulseMark() {
       <div className="ecg-w">
         {/* Camada HTML da batida: escala e onda rodam na GPU, sem redesenhar o SVG */}
         <div className="ecg-w-beat">
+          {/* Símbolo oficial em 3D */}
+          <HeroLogo />
+
+          {/* Traço que desenha o W antes de o 3D aparecer; o SVG também dá o tamanho */}
           <svg viewBox="-6 -6 219 142" className="ecg-w-svg" overflow="visible">
-            <defs>
-              <linearGradient id="hw-pulse" x1="0" y1="42" x2="207" y2="130" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#7dd3fc" />
-                <stop offset=".52" stopColor="#38bdf8" />
-                <stop offset="1" stopColor="#0ea5e9" />
-              </linearGradient>
-              <linearGradient id="hw-fold" x1="92" y1="42" x2="50" y2="130" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#a5edff" />
-                <stop offset="1" stopColor="#38bdf8" />
-              </linearGradient>
-              <linearGradient id="hw-rise" x1="193" y1="10" x2="124" y2="130" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#0ea5e9" />
-                <stop offset="1" stopColor="#22d3ee" />
-              </linearGradient>
-            </defs>
-
-            {/* Símbolo oficial preenchido */}
-            <g className="ecg-w-fill">
-              <path
-                fill="url(#hw-pulse)"
-                d="M0 42H30L54 93L79 42H109L133 93L174 10H207L154 121Q149 130 140 130H127Q118 130 113 121L94 82L75 121Q70 130 61 130H48Q39 130 34 121Z"
-              />
-              <path fill="url(#hw-fold)" d="M34 121L79 42H109L75 121Q70 130 61 130H48Q39 130 34 121Z" />
-              <path fill="url(#hw-rise)" d="M113 121L174 10H207L154 121Q149 130 140 130H127Q118 130 113 121Z" />
-            </g>
-
-            {/* Traço que desenha o W e o cometa que percorre cada batida */}
             <path d={W_PATH} pathLength={1} className="ecg-w-stroke" />
-            {/* Brilho do cometa: traço largo translúcido (mais barato que filtro) */}
-            <path d={W_PATH} pathLength={1} className="ecg-w-comet ecg-w-comet-glow" />
-            <path d={W_PATH} pathLength={1} className="ecg-w-comet" />
           </svg>
         </div>
       </div>
@@ -278,6 +254,8 @@ function BuildStage() {
 export function Hero() {
   return (
     <div id="hero" className="hero-track">
+      {/* Enquanto este trecho do topo está visível, o W em 3D toca */}
+      <span aria-hidden data-hero-sentinel className="hero-sentinel" />
       <section className="hero-stage" aria-label="Apresentação">
         <div aria-hidden className="hero-bg" />
         <span aria-hidden className="hero-rail hero-rail-l" />

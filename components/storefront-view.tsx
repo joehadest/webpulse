@@ -5,7 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { DashboardArt } from "@/components/ui/service-art";
+import { Art3d } from "@/components/ui/art-3d";
 import { formatBRL, intervalLabel } from "@/lib/catalog-format";
 import type { ProductWithPlans } from "@/lib/database.types";
 
@@ -141,8 +141,8 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
                     app.webpulseservicos.com
                   </span>
                 </div>
-                <div className="aspect-[240/140] overflow-hidden rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-[var(--surface-raised)] p-3 shadow-[var(--shadow-md)]">
-                  <DashboardArt />
+                <div className="aspect-[240/140] overflow-hidden rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-[var(--surface-raised)] p-1 shadow-[var(--shadow-md)]">
+                  <Art3d name="dashboard" alt="" />
                 </div>
               </figure>
 

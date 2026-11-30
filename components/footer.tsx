@@ -4,7 +4,7 @@ import { useRef, type MouseEvent } from "react";
 import { ArrowRight, ArrowUp, ArrowUpRight, MessageCircle } from "lucide-react";
 import { Reveal, SplitWords, wordCount } from "@/components/ui/reveal";
 import { LiveStatus } from "@/components/ui/chrome";
-import { PulseLine } from "@/components/ui/service-art";
+import { PulseLine } from "@/components/ui/pulse-line";
 import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import { useBusinessStatus } from "@/lib/business-hours";
 import {

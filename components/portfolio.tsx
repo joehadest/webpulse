@@ -126,12 +126,6 @@ function MoreProjects({ items }: { items: Project[] }) {
               <span aria-hidden className="eyebrow-rule" />
               Outros projetos no ar
             </p>
-            {/* Amostra de cor de cada projeto — uma prévia sem peso */}
-            <ul aria-hidden className="projects-swatches">
-              {items.map((p) => (
-                <li key={p.url} style={{ "--c": p.accent } as CSSProperties} />
-              ))}
-            </ul>
           </div>
 
           <button
@@ -148,6 +142,24 @@ function MoreProjects({ items }: { items: Project[] }) {
             />
           </button>
         </div>
+      </Reveal>
+
+      {/* Uma imagem só mostra o volume do trabalho, sem carregar os sites */}
+      <Reveal delay={0.08}>
+        <figure className="projects-3d">
+          <picture>
+            <source media="(max-width: 767px)" srcSet="/3d/projetos-sm.webp" width={800} height={553} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/3d/projetos.webp"
+              alt="Telas de projetos publicados pela WebPulse, em celulares"
+              width={1760}
+              height={576}
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </figure>
       </Reveal>
 
       <div ref={panelRef} id={listId} className="projects-panel" data-open={open}>
@@ -200,7 +212,7 @@ export function Portfolio() {
           label="Projetos"
           title="Trabalho no ar."
           highlight="Abra, navegue, confira."
-          subtitle="Nada de mockup: projetos reais, no ar agora. No computador, dá para navegar no site em destaque aqui mesmo."
+          subtitle="Projetos reais, no ar agora. No computador, dá para navegar no site em destaque aqui mesmo."
         />
       </Section>
 
@@ -218,19 +230,33 @@ export function Portfolio() {
         <hr className={ruleClass} />
 
         <Reveal delay={0.08}>
-          <div className="flex flex-col justify-center py-6 md:py-10">
-            <h3 className="font-display text-[clamp(2.75rem,8vw,6rem)] font-bold uppercase leading-[0.9] tracking-tight">
-              <span className="block">Seu</span>
-              <span className="block text-3">projeto</span>
-              <span className="block">
-                aqui<span className="text-sky-400">.</span>
-              </span>
-            </h3>
+          <div className="grid items-center gap-8 py-6 md:py-10 lg:grid-cols-2">
+            <div className="flex flex-col justify-center">
+              <h3 className="font-display text-[clamp(2.75rem,8vw,6rem)] font-bold uppercase leading-[0.9] tracking-tight">
+                <span className="block">Seu</span>
+                <span className="block text-3">projeto</span>
+                <span className="block">
+                  aqui<span className="text-sky-400">.</span>
+                </span>
+              </h3>
 
-            <p className="lead mt-6 max-w-[46ch]">
-              Me conte sua ideia e eu volto com escopo, prazo e valor por escrito.
-              A primeira conversa não custa nada.
-            </p>
+              <p className="lead mt-6 max-w-[46ch]">
+                Me conte sua ideia e eu volto com escopo, prazo e valor por escrito.
+                A primeira conversa não custa nada.
+              </p>
+            </div>
+
+            <figure className="next-3d">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/3d/proximo.webp"
+                alt="Notebook e celular em 3D com a tela em branco, à espera do próximo projeto"
+                width={880}
+                height={720}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
           </div>
         </Reveal>
 

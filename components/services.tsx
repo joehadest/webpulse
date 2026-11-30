@@ -1,6 +1,5 @@
 "use client";
 
-import type { ComponentType } from "react";
 import { MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/ui/reveal";
@@ -8,20 +7,13 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Section } from "@/components/ui/section";
 import { whatsappLink } from "@/lib/site-config";
-import {
-  SiteArt,
-  StoreArt,
-  DashboardArt,
-  IntegrationArt,
-  DesignArt,
-  MaintenanceArt,
-} from "@/components/ui/service-art";
+import { Art3d } from "@/components/ui/art-3d";
 
 interface Service {
   title: string;
   description: string;
-  /** Ilustração animada do serviço (components/ui/service-art.tsx). */
-  art: ComponentType;
+  /** Objeto 3D do serviço (public/3d) e a descrição dele para leitores de tela. */
+  art: Parameters<typeof Art3d>[0];
   points: string[];
   /** Cartões destacados ocupam duas colunas na grade bento. */
   featured?: boolean;
@@ -32,7 +24,7 @@ const services: Service[] = [
     title: "Sites institucionais",
     description:
       "A cara da sua empresa na internet: rápido, responsivo e pronto para aparecer no Google.",
-    art: SiteArt,
+    art: { name: "site", alt: "Janela de um site institucional em 3D" },
     points: ["Design exclusivo", "SEO técnico", "Domínio configurado"],
     featured: true,
   },
@@ -40,35 +32,35 @@ const services: Service[] = [
     title: "Lojas e e-commerce",
     description:
       "Catálogo, carrinho e checkout com pagamento online. Do produto à confirmação do pedido.",
-    art: StoreArt,
+    art: { name: "store", alt: "Sacola de compras e moedas em 3D" },
     points: ["Mercado Pago", "Painel de pedidos", "Controle de estoque"],
   },
   {
     title: "Sistemas de gestão",
     description:
       "Painéis sob medida para organizar o que hoje vive em planilha ou no papel.",
-    art: DashboardArt,
+    art: { name: "dashboard", alt: "Painel administrativo com gráficos em 3D" },
     points: ["Dashboard admin", "Multiusuário", "Dados em tempo real"],
   },
   {
     title: "Integrações e automação",
     description:
       "Conecto seus sistemas e elimino trabalho manual repetitivo do dia a dia.",
-    art: IntegrationArt,
+    art: { name: "integration", alt: "Sistemas conectados a um núcleo em 3D" },
     points: ["APIs externas", "WhatsApp", "Relatórios automáticos"],
   },
   {
     title: "Design de interface",
     description:
       "Layout limpo e navegação óbvia. Bonito importa, mas fácil de usar importa mais.",
-    art: DesignArt,
+    art: { name: "design", alt: "Camadas de interface e cursor em 3D" },
     points: ["Mobile first", "Identidade visual", "Acessibilidade"],
   },
   {
     title: "Manutenção e evolução",
     description:
       "Já tem site ou sistema? Corrijo, atualizo e adiciono o que faltou.",
-    art: MaintenanceArt,
+    art: { name: "maintenance", alt: "Engrenagens e selo de verificação em 3D" },
     points: ["Correção de bugs", "Novas features", "Melhoria de performance"],
     featured: true,
   },
@@ -88,7 +80,6 @@ export function Services() {
       <Reveal delay={0.1}>
         <div className="spec-grid mt-14 sm:grid-cols-2 lg:grid-cols-3 md:mt-20">
           {services.map((service, i) => {
-            const Art = service.art;
             const index = String(i + 1).padStart(2, "0");
 
             return (
@@ -102,7 +93,7 @@ export function Services() {
               >
                 <div className="svc-body">
                   <figure className="svc-stage">
-                    <Art />
+                    <Art3d {...service.art} />
                   </figure>
 
                   <div className="flex flex-col px-1 pb-1 md:px-2">

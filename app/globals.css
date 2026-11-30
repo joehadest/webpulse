@@ -418,7 +418,7 @@
   .svc-stage {
     position: relative;
     aspect-ratio: 240 / 140;
-    padding: 0.875rem;
+    padding: 0.25rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--line);
     background:
@@ -432,6 +432,21 @@
 
   .group:hover .svc-stage {
     border-color: rgba(56, 189, 248, 0.2);
+  }
+
+  /* Objetos 3D: sobem de leve quando o cursor passa no cartão */
+  .art3d {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 700ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .group:hover .art3d {
+      transform: translateY(-4px) scale(1.04);
+    }
   }
 
   @container svc (min-width: 34rem) {
@@ -642,22 +657,25 @@
     gap: 1.5rem;
   }
 
-  /* Uma faixa de cor por projeto: dá noção de volume sem carregar nada */
-  .projects-swatches {
-    display: flex;
-    margin-top: 1rem;
+  /* Celulares em 3D com as telas dos projetos, sobre uma luz suave */
+  .projects-3d {
+    margin-top: 1.5rem;
+    background: radial-gradient(55% 55% at 50% 55%, rgba(56, 189, 248, 0.13), transparent 70%);
   }
 
-  .projects-swatches > li {
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    border: 2px solid var(--background);
-    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--c) 60%, #fff), var(--c));
+  .projects-3d img,
+  .next-3d img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
-  .projects-swatches > li + li {
-    margin-left: -6px;
+  /* Notebook e celular em branco: "seu projeto aqui" */
+  .next-3d {
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(56, 189, 248, 0.14), transparent 70%);
   }
 
   /* Altura animada sem JS: 0fr → 1fr */

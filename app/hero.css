@@ -15,10 +15,19 @@
   view-timeline-inset: 0;
 }
 
+.hero-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 60vh;
+  pointer-events: none;
+}
+
 .hero-stage {
   /* Geometria compartilhada entre os dois atos */
   --base-y: clamp(170px, 32dvh, 320px); /* linha do ECG = borda da janela */
-  --w-h: clamp(76px, min(10vw, 15dvh), 150px); /* altura do W */
+  --w-h: clamp(96px, min(15vw, 21dvh), 230px); /* altura do W */
   --win-top: clamp(104px, 16dvh, 150px);
   --steps-h: clamp(92px, 14dvh, 128px);
   --win-w: min(1080px, calc(100vw - var(--gutter) * 2));
@@ -42,7 +51,7 @@
 @media (max-width: 767px) {
   .hero-stage {
     --base-y: clamp(180px, 33dvh, 300px);
-    --w-h: clamp(80px, 24vw, 104px);
+    --w-h: clamp(96px, 34vw, 150px);
     --win-top: clamp(96px, 14dvh, 120px);
     --steps-h: 96px;
   }
@@ -108,27 +117,35 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   pointer-events: none;
+  /* o vídeo do W tem fundo preto: no grupo inteiro, "screen" o torna invisível */
+  mix-blend-mode: screen;
 }
 
 .ecg-line {
   position: relative;
+  z-index: 1;
   align-self: start;
   height: 1px;
   overflow: hidden;
 }
 
+/* As pontas se apagam junto ao W, que se move um pouco ao girar */
 .ecg-line-l {
   margin-top: calc(var(--w-h) * 0.338);
-  margin-right: calc(var(--w-h) * -0.04);
+  margin-right: calc(var(--w-h) * -0.12);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18) 35%, rgba(186, 230, 253, 0.55));
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--w-h) * 0.2), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--w-h) * 0.2), transparent);
   transform-origin: left;
 }
 
 /* A linha volta num patamar acima — como o próprio W, que termina subindo */
 .ecg-line-r {
   margin-top: calc(var(--w-h) * 0.113);
-  margin-left: calc(var(--w-h) * -0.04);
+  margin-left: calc(var(--w-h) * -0.12);
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.7), rgba(255, 255, 255, 0.18) 40%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 calc(var(--w-h) * 0.2));
+  mask-image: linear-gradient(90deg, transparent, #000 calc(var(--w-h) * 0.2));
   transform-origin: left;
 }
 
@@ -148,28 +165,66 @@
 
 .ecg-w {
   position: relative;
+  z-index: 0;
   transform-origin: 50% 33.8%;
 }
 
-/* Halo atrás do símbolo */
+/* Halo sobre o símbolo, somando luz */
 .ecg-w::before {
   content: "";
   position: absolute;
   inset: -40% -30%;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.28), transparent);
+  z-index: 2;
+  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.2), transparent);
+  mix-blend-mode: screen;
   opacity: 0.55;
 }
 
 .ecg-w-svg {
+  position: relative;
   display: block;
   height: var(--w-h);
   width: calc(var(--w-h) * 219 / 142);
 }
 
-.ecg-w-svg * {
-  transform-box: fill-box;
-  transform-origin: center;
+/* Vídeo 3D: o quadro cobre x -71.5..278.5 e y -34..236 do SVG
+   (viewBox -6 -6 219 142), então a logo de frente cai sobre o traço. */
+.w3d {
+  position: absolute;
+  left: -29.909%;
+  top: -19.718%;
+  width: 159.817%;
+  height: 190.141%;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent, #000 9%, #000 62%, transparent 97%),
+    linear-gradient(to right, transparent, #000 13%, #000 87%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 9%, #000 62%, transparent 97%),
+    linear-gradient(to right, transparent, #000 13%, #000 87%, transparent);
+  mask-composite: intersect;
+}
+
+.w3d img,
+.w3d video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.w3d video {
+  opacity: 0;
+}
+
+/* Quadro inicial do vídeo = imagem: a troca não aparece */
+.w3d[data-playing] video {
+  opacity: 1;
+}
+
+.w3d[data-playing] img {
+  visibility: hidden;
 }
 
 .ecg-w-stroke {
@@ -178,22 +233,7 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.ecg-w-comet {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 0.14 2;
-  stroke-dashoffset: 0.14;
   opacity: 0;
-}
-
-.ecg-w-comet-glow {
-  stroke: rgba(56, 189, 248, 0.45);
-  stroke-width: 8;
 }
 
 /* Batida + onda em camada HTML: compostas pela GPU */
@@ -310,14 +350,16 @@
 
   .ecg-w-stroke {
     stroke-dasharray: 1;
-    animation: ecg-draw 0.8s var(--ease-in-out) 0.9s both;
+    animation:
+      ecg-draw 0.8s var(--ease-in-out) 0.9s both,
+      ecg-stroke-out 0.6s ease 1.85s forwards;
   }
 
   .ecg-line-r {
     animation: ecg-grow 0.6s var(--ease-in-out) 1.55s both;
   }
 
-  .ecg-w-fill {
+  .w3d {
     animation: ecg-fill-in 0.9s var(--ease-out) 1.4s both;
   }
 
@@ -335,10 +377,6 @@
 
   .ecg-line-r .ecg-streak {
     animation: streak-r 3.2s linear 2.4s infinite;
-  }
-
-  .ecg-w-comet {
-    animation: w-comet 3.2s linear 2.4s infinite;
   }
 
   .ecg-w-beat::after {
@@ -372,9 +410,20 @@
 @keyframes ecg-draw {
   from {
     stroke-dashoffset: 1;
+    opacity: 1;
   }
   to {
     stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ecg-stroke-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -385,8 +434,8 @@
   }
 }
 
-/* Um ciclo = 3,2s: luz entra pela esquerda (0–32%), percorre o W
-   (30–60%), o W bate (58–72%) e a luz sai pela direita (60–92%). */
+/* Um ciclo = 3,2s: luz entra pela esquerda (0–32%), o W bate (58–72%)
+   e a luz sai pela direita (60–92%). */
 @keyframes streak-l {
   0% {
     translate: -127% 0;
@@ -396,25 +445,6 @@
   100% {
     translate: 444% 0;
     opacity: 1;
-  }
-}
-
-@keyframes w-comet {
-  0%,
-  29% {
-    stroke-dashoffset: 0.14;
-    opacity: 0;
-  }
-  31% {
-    opacity: 1;
-  }
-  58% {
-    opacity: 1;
-  }
-  60%,
-  100% {
-    stroke-dashoffset: -1;
-    opacity: 0;
   }
 }
 

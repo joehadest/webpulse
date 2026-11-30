@@ -7,7 +7,7 @@ export const FALLBACK_PRODUCTS: ProductWithPlans[] = [
     slug: "gestao-pro",
     name: "Gestão Pro",
     description:
-      "Painel completo para organizar operação, usuários e dados em tempo real. Assine online e libere o acesso no seu painel WebPulse assim que o pagamento for confirmado.",
+      "Um sistema pronto para o seu negócio: cardápio digital ou loja virtual.",
     access_notes:
       "Após a confirmação do Mercado Pago, o link do sistema aparece em /dashboard. Use o mesmo e-mail da conta WebPulse.",
     active: true,

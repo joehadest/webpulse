@@ -5,11 +5,12 @@ import { ArrowRight, Check } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { Art3d } from "@/components/ui/art-3d";
 import { formatBRL, intervalLabel } from "@/lib/catalog-format";
+import { MODELOS, descricaoDoProduto } from "@/lib/modelos";
 import type { ProductWithPlans } from "@/lib/database.types";
 
 const perks = [
+  "Cardápio digital ou loja virtual",
   "Pagamento via Mercado Pago",
   "Acesso liberado no painel",
   "Cancele quando quiser",
@@ -31,7 +32,7 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
         label="Sistemas prontos"
         title="Assine e use."
         highlight="Sem esperar o projeto sob medida."
-        subtitle="Responda um questionário rápido: indicamos o plano ideal, você confirma e o acesso aparece no painel após o pagamento."
+        subtitle="Teste o modelo, responda um questionário rápido e assine. O acesso aparece no painel após o pagamento."
       />
 
       <Reveal delay={0.1}>
@@ -55,7 +56,7 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
                   {featured.name}
                 </h3>
 
-                <p className="lead mt-4 max-w-[42ch]">{featured.description}</p>
+                <p className="lead mt-4 max-w-[42ch]">{descricaoDoProduto(featured)}</p>
 
                 <ul className="mt-8 space-y-3">
                   {perks.map((perk) => (
@@ -113,55 +114,36 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
               </div>
             </div>
 
-            {/* Âncora visual: painel do produto */}
-            <div className="relative flex min-h-[280px] flex-col justify-between bg-[var(--background)] p-6 md:min-h-[360px] md:p-8">
+            {/* O que a pessoa leva: os modelos para testar */}
+            <div className="relative flex flex-col bg-[var(--background)] p-6 md:p-8">
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(14,165,233,0.12),transparent_50%)]"
               />
 
-              <div className="relative flex items-center justify-between gap-4">
-                <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
-                  Prévia do painel
-                </p>
-                <p className="mono inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-sky-300/90">
-                  <span aria-hidden className="live-dot" />
-                  Pronto para assinar
-                </p>
-              </div>
+              <p className="mono relative text-[11px] uppercase tracking-[0.08em] text-3">
+                Veja o que você assina
+              </p>
 
-              <figure className="storefront-stage relative mx-auto mt-8 w-full max-w-md flex-1">
-                <div className="storefront-chrome mb-3 flex items-center gap-2">
-                  <span className="flex gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
-                  </span>
-                  <span className="mono truncate rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-[10px] text-3">
-                    app.webpulseservicos.com
-                  </span>
-                </div>
-                <div className="aspect-[240/140] overflow-hidden rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-[var(--surface-raised)] p-1 shadow-[var(--shadow-md)]">
-                  <Art3d name="dashboard" alt="" />
-                </div>
-              </figure>
-
-              <dl className="relative mt-8 grid grid-cols-3 gap-3 border-t border-white/[0.07] pt-5">
-                {[
-                  { label: "Planos", value: String(featured.plans.length) },
-                  { label: "Moeda", value: "BRL" },
-                  { label: "Modelo", value: "SaaS" },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <dt className="mono text-[10px] uppercase tracking-[0.08em] text-3">
-                      {item.label}
-                    </dt>
-                    <dd className="mt-1 font-display text-lg font-semibold tracking-tight text-1">
-                      {item.value}
-                    </dd>
-                  </div>
+              <ul className="relative mt-6 grid flex-1 grid-cols-2 content-center gap-4 md:gap-6">
+                {MODELOS.map((modelo) => (
+                  <li key={modelo.slug}>
+                    <Link href={`/modelos/${modelo.slug}`} className="group flex h-full flex-col items-center text-center">
+                      <span className="model-phone w-full max-w-[11rem] transition-transform duration-500 group-hover:-translate-y-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={modelo.previa} alt={modelo.previaAlt} width={390} height={780} loading="lazy" decoding="async" />
+                      </span>
+                      <span className="mt-4 font-display text-base font-semibold tracking-tight text-1 md:text-lg">
+                        {modelo.nome}
+                      </span>
+                      <span className="mt-1 inline-flex items-center gap-1.5 text-sm text-sky-300">
+                        Testar modelo
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </dl>
+              </ul>
             </div>
           </div>
         </article>
@@ -183,7 +165,7 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
                         {product.name}
                       </p>
                       <p className="mt-1 max-w-[48ch] text-sm text-2">
-                        {product.description}
+                        {descricaoDoProduto(product)}
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-3 text-sm text-sky-300">

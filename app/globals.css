@@ -657,6 +657,27 @@
     gap: 1.5rem;
   }
 
+  /* Moldura de celular das prévias dos modelos */
+  .model-phone {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 390 / 780;
+    border: 5px solid #1b222c;
+    border-radius: 1.5rem;
+    background: var(--background);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 18px 40px -18px rgba(14, 165, 233, 0.45);
+  }
+
+  .model-phone img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
   /* Celulares em 3D com as telas dos projetos, sobre uma luz suave */
   .projects-3d {
     margin-top: 1.5rem;

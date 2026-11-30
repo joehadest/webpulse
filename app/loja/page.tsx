@@ -1,24 +1,27 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, CreditCard, LayoutDashboard, ListChecks } from "lucide-react";
+import { ArrowRight, Check, CreditCard, LayoutDashboard, ListChecks, MousePointerClick } from "lucide-react";
 import { SiteChrome } from "@/components/site-chrome";
 import { ChromeBar } from "@/components/ui/chrome";
+import { ModelCards } from "@/components/modelos/model-cards";
 import { formatBRL, getActiveProducts, intervalLabel } from "@/lib/catalog";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { createClient } from "@/lib/supabase/server";
+import { descricaoDoProduto } from "@/lib/modelos";
 import type { Plan } from "@/lib/database.types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Loja",
-  description: "Assine sistemas WebPulse online com pagamento via Mercado Pago.",
+  description: "Teste o cardápio digital e a loja virtual da WebPulse antes de assinar. Pagamento pelo Mercado Pago.",
 };
 
 const d = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
 
 const steps = [
+  { icon: MousePointerClick, title: "Teste o modelo", body: "Veja o que o cliente vê e o que você controla, com dados de exemplo." },
   { icon: ListChecks, title: "Escolha o plano", body: "Um questionário rápido indica o plano certo para o seu caso." },
   { icon: CreditCard, title: "Pague no Mercado Pago", body: "Cartão, Pix ou saldo — o pagamento acontece no ambiente do Mercado Pago." },
   { icon: LayoutDashboard, title: "Acesse pelo painel", body: "Confirmado o pagamento, o link do sistema aparece na sua área." },
@@ -57,14 +60,33 @@ export default async function LojaPage() {
           </p>
           <h1 className="display-xl auth-in mt-5 max-w-[16ch] text-1" style={d(0.06)}>
             Sistemas prontos.{" "}
-            <span className="text-3">Assine e use hoje.</span>
+            <span className="text-3">Veja antes de assinar.</span>
           </h1>
           <p className="lead auth-in mt-5 max-w-[52ch]" style={d(0.12)}>
-            Assinatura mensal ou anual pelo Mercado Pago. Confirmado o pagamento, o acesso
-            aparece na sua área — sem instalar nada.
+            Teste o modelo do sistema que você vai receber. Depois assine por mês ou por ano,
+            pelo Mercado Pago: confirmado o pagamento, o acesso aparece na sua área.
           </p>
 
-          <div className="mt-14 grid gap-6 lg:grid-cols-12">
+          <section aria-labelledby="modelos-titulo" className="auth-in mt-14" style={d(0.16)}>
+            <h2 id="modelos-titulo" className="font-display text-2xl font-semibold tracking-tight text-1 md:text-3xl">
+              O que você assina
+            </h2>
+            <p className="mt-3 max-w-[64ch] leading-relaxed text-2">
+              Um destes sistemas, pronto, com um banco de dados só do seu negócio. Os modelos usam a
+              marca WebPulse e produtos de exemplo. Precisa de algo diferente?{" "}
+              <Link href="/#contato" className="text-sky-300 underline-offset-4 hover:underline">
+                Peça um orçamento sob medida
+              </Link>
+              .
+            </p>
+            <div className="mt-7">
+              <ModelCards />
+            </div>
+          </section>
+
+          <h2 className="mt-16 font-display text-2xl font-semibold tracking-tight text-1 md:text-3xl">Planos</h2>
+
+          <div className="mt-7 grid gap-6 lg:grid-cols-12">
             {/* Produtos */}
             <div className="grid gap-6 lg:col-span-7">
               {products.map((product, i) => {
@@ -76,7 +98,7 @@ export default async function LojaPage() {
                       <h2 className="font-display text-2xl font-semibold tracking-tight text-1">{product.name}</h2>
                       {savings && <span className="pill pill-green">Anual: {savings} meses grátis</span>}
                     </div>
-                    <p className="mt-3 max-w-[56ch] leading-relaxed text-2">{product.description}</p>
+                    <p className="mt-3 max-w-[56ch] leading-relaxed text-2">{descricaoDoProduto(product)}</p>
 
                     {product.plans.length > 0 && (
                       <ul className="mt-6 grid gap-3 sm:grid-cols-2">

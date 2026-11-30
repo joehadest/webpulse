@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { FALLBACK_PRODUCTS } from "@/lib/catalog-fallback";
+import { MODELOS } from "@/lib/modelos";
 import { siteConfig } from "@/lib/site-config";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -24,6 +25,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     ...products,
+    ...MODELOS.map((modelo) => ({
+      url: `${siteConfig.url}/modelos/${modelo.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     {
       url: `${siteConfig.url}/login`,
       lastModified: new Date(),

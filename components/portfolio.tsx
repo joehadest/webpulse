@@ -19,6 +19,73 @@ const others = projects.filter((p) => p !== featured);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** Faixa de celulares — substitui o render 3D antigo. Telas reais só onde a captura está certa. */
+const phoneStrip: {
+  title: string;
+  url: string;
+  tilt: number;
+  image: string;
+}[] = [
+  {
+    title: "Camarote PMD",
+    url: "https://camarotepmd.webpulseservicos.com/",
+    tilt: -16,
+    image: "/projects/phone-camarote.webp",
+  },
+  {
+    title: "Rei dos Salgados",
+    url: "https://reidossalgados.webpulseservicos.com/",
+    tilt: -8,
+    image: "/projects/phone-rei.webp",
+  },
+  {
+    title: "Seu Manto",
+    url: "https://seumanto.webpulseservicos.com/",
+    tilt: 0,
+    image: "/projects/phone-manto.webp",
+  },
+  {
+    title: "Shellton",
+    url: "https://shelltonautomecanica.webpulseservicos.com/",
+    tilt: 8,
+    image: "/projects/phone-shellton.webp",
+  },
+  {
+    title: "Baracho",
+    url: "https://barachosolucoes.com/",
+    tilt: 16,
+    image: "/projects/phone-baracho.webp",
+  },
+];
+
+function ProjectPhones() {
+  return (
+    <div className="project-phones" aria-label="Projetos no ar">
+      <div className="project-phones-row">
+        {phoneStrip.map((phone) => (
+          <a
+            key={phone.url}
+            href={phone.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="project-phone"
+            style={{ "--tilt": `${phone.tilt}deg` } as CSSProperties}
+          >
+            <span className="project-phone-bezel">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={phone.image}
+                alt={`Tela de ${phone.title}`}
+                className="project-phone-shot"
+              />
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 
 /** Único projeto com prévia ao vivo — a "experiência" do portfólio. */
@@ -26,26 +93,19 @@ function FeaturedProject({ project }: { project: Project }) {
   return (
     <FlowSection aria-label={project.title.join(" ")} style={sectionStyle}>
       <Reveal>
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="eyebrow">
-            <span className="eyebrow-index">★</span>
-            <span aria-hidden className="eyebrow-rule" />
-            Em destaque · {project.kind}
-          </p>
-          {/* Só no desktop a prévia é navegável (no celular é imagem) */}
-          <p className="mono hidden items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-3 lg:inline-flex">
-            <span aria-hidden className="live-dot" />
-            Ao vivo — navegue pela prévia
-          </p>
-        </div>
+        <p className="eyebrow">
+          <span className="eyebrow-index">★</span>
+          <span aria-hidden className="eyebrow-rule" />
+          Em destaque · {project.kind}
+        </p>
       </Reveal>
 
       <hr className={ruleClass} />
 
-      <div className="grid items-center gap-8 py-2 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:py-4">
-        <Reveal delay={0.08}>
+      <div className="grid items-center gap-8 py-2 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-10 lg:py-4">
+        <Reveal delay={0.08} className="[container-type:inline-size]">
           <div>
-            <h3 className="drift font-display text-[clamp(2.25rem,8vw,4.75rem)] font-bold uppercase leading-[0.9] tracking-tight">
+            <h3 className="drift font-display text-[clamp(2rem,14cqw,4.75rem)] font-bold uppercase leading-[0.9] tracking-tight">
               {project.title.map((line) => (
                 <span key={line} className="block">
                   {line}
@@ -84,6 +144,7 @@ function FeaturedProject({ project }: { project: Project }) {
             url={project.url}
             title={project.title.join(" ")}
             poster={project.poster}
+            presentation={project.presentation}
             accent={project.accent}
           />
         </div>
@@ -144,22 +205,8 @@ function MoreProjects({ items }: { items: Project[] }) {
         </div>
       </Reveal>
 
-      {/* Uma imagem só mostra o volume do trabalho, sem carregar os sites */}
       <Reveal delay={0.08}>
-        <figure className="projects-3d">
-          <picture>
-            <source media="(max-width: 767px)" srcSet="/3d/projetos-sm.webp" width={800} height={553} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/3d/projetos.webp"
-              alt="Telas de projetos publicados pela WebPulse, em celulares"
-              width={1760}
-              height={576}
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
-        </figure>
+        <ProjectPhones />
       </Reveal>
 
       <div ref={panelRef} id={listId} className="projects-panel" data-open={open}>
@@ -175,12 +222,24 @@ function MoreProjects({ items }: { items: Project[] }) {
                 >
                   <span className="mono text-xs text-3">{pad(i + 1)}</span>
 
-                  <span className="min-w-0">
-                    <span className="project-row-title">
-                      <span aria-hidden className="project-row-dot" />
-                      {project.title.join(" ")}
+                  <span className="flex min-w-0 items-center gap-4">
+                    {project.poster && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={project.poster}
+                        alt=""
+                        width={96}
+                        height={60}
+                        className="project-row-shot"
+                      />
+                    )}
+                    <span className="min-w-0">
+                      <span className="project-row-title">
+                        <span aria-hidden className="project-row-dot" />
+                        {project.title.join(" ")}
+                      </span>
+                      <span className="project-row-kind">{project.kind}</span>
                     </span>
-                    <span className="project-row-kind">{project.kind}</span>
                   </span>
 
                   <span className="project-row-desc">{project.description}</span>

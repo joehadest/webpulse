@@ -17,6 +17,7 @@ export interface Project {
    * ela substitui a prévia ao vivo; no desktop aparece enquanto carrega.
    */
   poster?: string;
+  presentation?: { backdrop: string; phone: string };
 }
 
 /** Projetos publicados, conferidos no GitHub e nos domínios de produção. */
@@ -34,21 +35,26 @@ export const projects: Project[] = [
     kind: "Site institucional",
     title: ["Baracho", "Industrial"],
     description:
-      "Engenharia pesada: alpinismo industrial, solda e manutenção. Estrutura pensada para transmitir autoridade técnica e gerar contato comercial direto.",
+      "Isolamento térmico e acústico, proteção passiva, alpinismo, pintura e solda. Visual industrial em preto e vermelho, com obras reais e orçamento direto.",
     tags: ["React", "Tailwind CSS", "SEO"],
     url: "https://barachosolucoes.com/",
-    accent: "#94a3b8",
+    accent: "#e10600",
     featured: true,
-    poster: "/projects/baracho.webp",
+    poster: "/projects/baracho-apresentacao.webp",
+    presentation: {
+      backdrop: "/projects/baracho-corredor.webp",
+      phone: "/projects/phone-baracho.webp",
+    },
   },
   {
-    kind: "App de delivery",
+    kind: "Cardápio e pedidos",
     title: ["Rei dos", "Salgados"],
     description:
-      "Cardápio, carrinho, acompanhamento de pedido e painel para a cozinha receber tudo em tempo real, sem depender de telefone.",
+      "Vitrine escura e dourada, coxinha em destaque, cardápio, status da loja e pedido pelo WhatsApp. Entrega a partir de R$ 2.",
     tags: ["Next.js", "Prisma", "PostgreSQL"],
     url: "https://reidossalgados.webpulseservicos.com/",
-    accent: "#fbbf24",
+    accent: "#e4c15a",
+    poster: "/projects/reidossalgados.webp",
   },
   {
     kind: "E-commerce completo",

@@ -225,13 +225,20 @@ export function QuoteFunnel() {
 
   return (
     <Section id="contato" aria-label="Orçamento">
-      <SectionHeading
-        index="06"
-        label="Orçamento"
-        title="Responda e veja o que faz sentido."
-        highlight="Você mesmo monta o caminho."
-        subtitle="Dois passos: primeiro entendemos o tipo de projeto; depois você descreve a ideia, vê o valor e pode pagar no site. A entrega fica pronta em até 2 semanas."
-      />
+      <div className="grid items-center gap-6 md:grid-cols-[1.3fr_0.7fr] md:gap-10">
+        <SectionHeading
+          index="06"
+          align="left"
+          label="Orçamento"
+          title="Quanto custa"
+          highlight="o seu projeto?"
+          subtitle="Responda ao questionário para encontrar o plano, detalhar a ideia e ver o valor. A entrega fica pronta em até 2 semanas após o pagamento."
+        />
+        <Reveal variant="scale" className="quote-art">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/3d/quote-panels.webp" alt="" width={800} height={600} loading="lazy" decoding="async" />
+        </Reveal>
+      </div>
 
       <div className="mt-14 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 md:mt-20">
         <Reveal delay={0.08}>

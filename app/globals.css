@@ -1849,3 +1849,71 @@
     position: relative !important;
   }
 }
+/* Renders do estúdio e apresentação do processo */
+.process-card {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #101620, #0a0c10 76%);
+}
+.process-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.65;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 70%, #183044, transparent 72%);
+}
+.process-art img, .studio-art img, .quote-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 600ms var(--ease-out);
+}
+.process-art img { max-width: 300px; }
+.studio-section {
+  background: radial-gradient(ellipse at 82% 50%, #0d1925, var(--background) 64%);
+}
+.studio-capabilities > li { border-top: 1px solid var(--line-strong); }
+.studio-capabilities > li:last-child { border-bottom: 1px solid var(--line-strong); }
+.studio-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid #38bdf83d;
+  border-radius: 10px;
+  color: var(--accent-soft);
+  background: #38bdf812;
+}
+.studio-art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding: 0 1rem 1.4rem;
+  border: 1px solid #81caff30;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse at 54% 52%, #21435a 0%, transparent 69%),
+    repeating-linear-gradient(0deg, #84cfff09 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, #84cfff09 0 1px, transparent 1px 32px),
+    #0a131f;
+  box-shadow: var(--shadow-lg);
+}
+.studio-art img { max-width: 600px; }
+.studio-art-link { position: relative; }
+.quote-art {
+  width: min(100%, 25rem);
+  margin-inline: auto;
+  background: radial-gradient(ellipse at center, #14405b70, transparent 67%);
+}
+.quote-art img { filter: drop-shadow(0 16px 20px #0008); }
+@media (max-width: 767px) {
+  .quote-art { max-width: 17rem; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .process-card:hover img, .studio-art:hover img { transform: translateY(-5px) scale(1.035); }
+}

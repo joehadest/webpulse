@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, MousePointer2, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  MousePointer2,
+  X,
+  Monitor,
+  Smartphone,
+} from "lucide-react";
 import styles from "../portfolio.module.css";
 
 type PreviewProps = { title: string; url: string };
 
 export function LiveSitePreview({ title, url }: PreviewProps) {
+  const [phone, setPhone] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<"idle" | "loading" | "live" | "failed">(
     "idle",
@@ -45,13 +52,30 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
-        onClose={() => setMode("idle")}
+        onClose={() => {
+          setMode("idle");
+          setPhone(false);
+        }}
       >
         <div>
-          <header>
+          <header className={styles.previewBar}>
             <a href={url} target="_blank" rel="noopener noreferrer">
               {title} <ArrowUpRight size={18} />
             </a>
+            <div
+              className={styles.viewports}
+              role="group"
+              aria-label="Formato da prévia"
+            >
+              <button aria-pressed={!phone} onClick={() => setPhone(false)}>
+                <Monitor size={16} />
+                Computador
+              </button>
+              <button aria-pressed={phone} onClick={() => setPhone(true)}>
+                <Smartphone size={16} />
+                Celular
+              </button>
+            </div>
             <button
               aria-label="Fechar prévia"
               onClick={() => dialog.current?.close()}
@@ -59,7 +83,7 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
               <X />
             </button>
           </header>
-          <div className={styles.liveFrame}>
+          <div className={styles.liveFrame} data-phone={phone}>
             {mode === "loading" && <p role="status">Carregando prévia…</p>}
             {mode === "failed" && (
               <a href={url} target="_blank" rel="noopener noreferrer">

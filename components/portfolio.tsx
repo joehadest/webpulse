@@ -3,6 +3,7 @@
 import Image from "next/image";
 import {
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type CSSProperties,
@@ -118,6 +119,17 @@ export function Portfolio() {
       if (request === sequence.current) setBusy(false);
     }
   }
+  const openProject = useEffectEvent((event: Event) => {
+    const next = slides.findIndex(
+      (project) => project.scene === (event as CustomEvent<string>).detail,
+    );
+    if (next >= 0) void select(next, next > index ? 1 : -1);
+  });
+  useEffect(() => {
+    const open = (event: Event) => openProject(event);
+    window.addEventListener("webpulse:project", open);
+    return () => window.removeEventListener("webpulse:project", open);
+  }, []);
   function step(delta: number) {
     void select(wrap(target.current + delta), delta);
   }
@@ -149,9 +161,7 @@ export function Portfolio() {
     >
       <div className="wp-wrap">
         <div className={`wp-row ${styles.heading}`}>
-          <Chapter index="02" label="Portfólio">
-            Projetos <em>no ar.</em>
-          </Chapter>
+          <Chapter label="Portfólio">Projetos em uso.</Chapter>
           <Sculpture pose="work" />
         </div>
         <div className={styles.showcase} onKeyDown={keys}>
@@ -199,6 +209,7 @@ export function Portfolio() {
             <div key={index} className={styles.information}>
               <p className={styles.kind}>{current.kind}</p>
               <h3>{title(current)}</h3>
+              <p className={styles.challenge}>{current.challenge}</p>
               <p className={styles.description}>{current.description}</p>
               <ul className={styles.tags} aria-label="Tecnologias">
                 {current.tags.map((tag) => (
@@ -218,6 +229,9 @@ export function Portfolio() {
               {current.featured && (
                 <LiveSitePreview title={title(current)} url={current.url} />
               )}
+              <a className={styles.quoteLink} href="#contato">
+                Orçamento <ArrowUpRight size={16} />
+              </a>
             </div>
           </div>
           <div className={styles.nav}>

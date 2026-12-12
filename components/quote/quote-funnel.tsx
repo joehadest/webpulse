@@ -9,13 +9,10 @@ import {
   Check,
   Loader2,
   MessageCircle,
-  Sparkles,
 } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 
 import { Chapter, Sculpture } from "../chapter";
-import { ChromeBar, ChatPresence } from "@/components/ui/chrome";
-import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import { whatsappLink } from "@/lib/site-config";
 import {
   BRIEFING,
@@ -231,27 +228,14 @@ export function QuoteFunnel() {
       <div className="wp-wrap">
       <div className="wp-row">
         <div>
-          <Chapter index="08" label="Contato e orçamento">Quanto custa <em>seu projeto?</em></Chapter>
-          <p className="wp-body">Responda às perguntas para ver o plano e o valor. A entrega leva até duas semanas após o pagamento.</p>
+          <Chapter label="Contato e orçamento">Monte seu orçamento.</Chapter>
+          <p className="wp-body">Com {DIAGNOSIS_STEPS.length} respostas, indicamos o tipo de projeto e as formas de pagamento. Você decide se quer avançar.</p>
         </div>
         <Sculpture pose="quote"/>
       </div>
       <div className="wp-form grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
         <Reveal delay={0.08}>
           <div className="surface overflow-hidden">
-            <ChromeBar
-              title={
-                phase === "diagnosis" || phase === "result"
-                  ? "questionário · enquadramento"
-                  : "questionário · brief do projeto"
-              }
-              right={
-                <span className="mono text-[10px] uppercase tracking-[0.08em] text-3">
-                  {Math.round(progress)}%
-                </span>
-              }
-            />
-
             <div className="h-1 w-full bg-white/[0.04]">
               <div
                 className="h-full bg-sky-400/80 transition-[width] duration-500 ease-out"
@@ -271,20 +255,20 @@ export function QuoteFunnel() {
                   {currentDiag.hint && (
                     <p className="text-sm text-[var(--text-3)]">{currentDiag.hint}</p>
                   )}
-                  <div className="grid gap-3">
+                  <div className="wp-choices grid gap-3">
                     {currentDiag.options.map((opt) => (
                       <button
                         key={String(opt.value)}
                         type="button"
                         onClick={() => pickDiagnosis(currentDiag.id, opt.value)}
                         className={cn(
-                          "rounded-[var(--radius-md)] border px-4 py-3.5 text-left text-sm transition",
+                          "border-b py-3.5 text-left text-base transition",
                           diagnosis[currentDiag.id] === opt.value && answered[currentDiag.id]
                             ? "border-sky-400/40 bg-sky-400/10 text-1"
                             : "border-[var(--line)] bg-[var(--background)] text-2 hover:border-white/20 hover:text-1",
                         )}
                       >
-                        {opt.label}
+                        {opt.label}<ArrowRight size={17} aria-hidden/>
                       </button>
                     ))}
                   </div>
@@ -491,8 +475,8 @@ export function QuoteFunnel() {
         <Reveal delay={0.14}>
           <QuotePreview
             phase={phase}
-            diagStep={diagStep}
-            diagnosisResult={diagnosisResult}
+            diagnosis={diagnosis}
+            answered={answered}
             brief={brief}
             pricing={pricing}
           />
@@ -776,74 +760,52 @@ function PlanPicker({
   );
 }
 
+const answerLabels: Record<keyof DiagnosisAnswers,string> = {
+  needsLogin:"Acesso",
+  needsDatabase:"Armazenamento",
+  needsPayments:"Pagamento online",
+  contentStyle:"Uso principal",
+  preference:"Formato",
+};
+
 function QuotePreview({
-  phase,
-  diagStep,
-  diagnosisResult,
-  brief,
-  pricing,
+  phase, diagnosis, answered, brief, pricing
 }: {
   phase: Phase;
-  diagStep: number;
-  diagnosisResult: ReturnType<typeof diagnose> | null;
+  diagnosis: DiagnosisAnswers;
+  answered: Partial<Record<keyof DiagnosisAnswers, boolean>>;
   brief: BriefAnswers;
   pricing: ReturnType<typeof priceFor> | null;
 }) {
+  const hasPlan=phase==="brief"||phase==="summary";
+  const started=Object.values(answered).some(Boolean);
   return (
-    <div className="surface flex h-full min-h-[420px] flex-col overflow-hidden">
-      <ChromeBar title="webpulse · prévia" right={<ChatPresence />} />
-      <div className="chat-stage flex flex-1 flex-col gap-3 px-5 py-6">
-        <p className="mono mx-auto rounded-full border border-white/[0.08] bg-black/40 px-3 py-1 text-[10px] uppercase tracking-[0.08em] text-3">
-          ao vivo
-        </p>
-
-        <div className="flex items-end gap-2.5">
-          <span className="icon-tile h-8 w-8 shrink-0 rounded-full p-1.5">
-            <WebPulseLogo size={20} className="h-full w-full" />
-          </span>
-          <div className="bubble bubble-in">
-            {phase === "diagnosis" &&
-              "Vou te fazer algumas perguntas rápidas para indicar o caminho certo."}
-            {phase === "result" &&
-              (diagnosisResult?.description ||
-                "Pronto — veja o enquadramento ao lado.")}
-            {phase === "brief" &&
-              "Agora me conta a ideia com calma. Quanto mais detalhe, melhor o projeto."}
-            {phase === "summary" &&
-              `Orçamento montado. Pagando no site, eu reservo e entrego em até ${DELIVERY_WEEKS} semanas.`}
-            <span className="bubble-meta mono">webpulse</span>
+    <aside className="wp-summary" aria-label="Resumo do orçamento">
+      <h3>{hasPlan?"Seu projeto":started?"Suas respostas":"Valores por projeto"}</h3>
+      {!started ? (
+        <dl>
+          {(["landing","system"] as const).map(type=>(
+          <div key={type}>
+            <dt>{type==="landing"?"Site institucional":"Sistema de gestão"}</dt>
+            <dd>{priceText(priceFor(type))}<br/>ou {priceText(priceFor(type,"annual"))}</dd>
+          </div>))}
+        </dl>
+      ) : (
+      <dl>
+        {DIAGNOSIS_STEPS.map(({id,options})=>{
+          const choice=answered[id]&&options.find(o=>o.value===diagnosis[id]);
+          if (!choice) return null;
+          return <div key={id}>
+            <dt>{answerLabels[id]}</dt>
+            <dd>{choice.label}</dd>
           </div>
-        </div>
-
-        {(phase === "brief" || phase === "summary") && brief.name && (
-          <div className="bubble bubble-out ml-auto max-w-[90%]">
-            {brief.name}
-            {brief.briefing?.business
-              ? ` — ${brief.briefing.business.slice(0, 90)}${brief.briefing.business.length > 90 ? "…" : ""}`
-              : ""}
-          </div>
-        )}
-
-        {pricing && phase === "summary" && (
-          <div className="mt-auto rounded-[var(--radius-md)] border border-white/[0.08] bg-black/30 p-4">
-            <p className="mono flex items-center gap-2 text-[10px] uppercase tracking-[0.08em] text-sky-300">
-              <Sparkles className="h-3 w-3" />
-              Estimativa
-            </p>
-            <p className="mt-2 font-display text-lg font-semibold text-1">
-              {pricing.label}
-            </p>
-            <p className="mt-1 text-sm text-2">{priceText(pricing)}</p>
-          </div>
-        )}
-
-        {phase === "diagnosis" && (
-          <p className="mt-auto mono text-[11px] text-3">
-            Passo {diagStep + 1}/{DIAGNOSIS_STEPS.length}
-          </p>
-        )}
-      </div>
-    </div>
+        })}
+        {hasPlan && brief.name && <div><dt>Responsável</dt><dd>{brief.name}</dd></div>}
+        {hasPlan && brief.briefing?.business && <div><dt>Negócio</dt><dd>{brief.briefing.business}</dd></div>}
+      </dl>)}
+      {hasPlan && pricing && <p className="wp-summary-price">{pricing.label}<strong>{priceText(pricing)}</strong></p>}
+      <p className="wp-summary-note">Para projetos sob medida, a entrega acontece em até {DELIVERY_WEEKS} semanas após o pagamento.</p>
+    </aside>
   );
 }
 

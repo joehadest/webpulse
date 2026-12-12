@@ -16,14 +16,16 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
       <div className="wp-wrap">
         <div className="wp-duo">
           <div className="wp-content">
-            <Chapter index="06" label="Sistemas por assinatura">
-              Pronto <em>para usar.</em>
-            </Chapter>
-            <h3 className="wp-product">{featured.name}</h3>
-            <p className="wp-body">{descricaoDoProduto(featured)}</p>
+            <Chapter label="Sistemas por assinatura">{featured.name}</Chapter>
+
             <p className="wp-body">
-              Escolha seu plano e pague pelo Mercado Pago. O acesso fica no seu
-              painel e você pode cancelar quando quiser.
+              {featured.slug === "gestao-pro"
+                ? "Escolha um cardápio para controlar mesas e comandas ou uma loja para gerenciar produtos, pagamentos e envios."
+                : descricaoDoProduto(featured)}
+            </p>
+            <p className="wp-body">
+              Abra uma demonstração para testar a experiência do cliente. A
+              assinatura inclui o painel de gestão.
             </p>
             {monthly && (
               <p className="wp-price">
@@ -38,7 +40,7 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
             )}
             <div className="wp-actions">
               <Link className="wp-cta" href={"/loja/" + featured.slug}>
-                Descobrir meu plano <ArrowRight size={18} />
+                Ver planos <ArrowRight size={18} />
               </Link>
               <Link className="wp-link" href="/login?next=/conta">
                 Minha conta

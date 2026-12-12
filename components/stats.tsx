@@ -1,36 +1,37 @@
-import { siteConfig } from "@/lib/site-config";
-import { Chapter, Sculpture } from "./chapter";
+import { projects } from "@/lib/projects";
+import { Sculpture } from "./chapter";
 import { Reveal } from "./ui/reveal";
 
 export function Stats() {
+  const workshop = projects.find((project) => project.scene === "shellton")!;
   return (
     <section id="sobre" className="wp-section">
-      <div className="wp-wrap">
-        <div className="wp-duo">
-          <Sculpture pose="studio" caption="W–03   /   Identidade" />
-          <div className="wp-content">
-            <Chapter index="03" label="Sobre a WebPulse">
-              Do seu lado, <em>do início ao código.</em>
-            </Chapter>
-            <p className="wp-body">
-              A WebPulse é um estúdio brasileiro de design e desenvolvimento de
-              software. Trabalhamos diretamente com quem conhece a operação e
-              com as pessoas que vão usar o produto.
-            </p>
-            <p className="wp-body">
-              Você conversa com quem desenvolve, acompanha as entregas por um
-              link privado e recebe o código-fonte e os acessos do projeto.
-            </p>
-          </div>
-        </div>
-        <dl className="wp-metrics">
-          {siteConfig.stats.map(({ value, label }, i) => (
-            <Reveal key={label} delay={i * 0.06}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </Reveal>
-          ))}
-        </dl>
+      <div className="wp-wrap wp-studio">
+        <Reveal className="wp-studio-label">
+          <h2 className="wp-kicker">Sobre a WebPulse</h2>
+        </Reveal>
+        <Reveal className="wp-manifesto">
+          <p>
+            Você conversa diretamente com quem <em>escreve o código.</em>
+          </p>
+        </Reveal>
+        <Sculpture pose="studio" />
+        <Reveal className="wp-studio-text">
+          <p>
+            A WebPulse é um estúdio brasileiro de design e desenvolvimento de
+            software. Antes de desenhar uma tela, queremos entender o que
+            acontece dos dois lados dela.
+          </p>
+          <p>
+            Quando alguém agenda uma revisão, por exemplo, o motorista precisa
+            saber sua vez. A oficina precisa decidir qual veículo atender em
+            seguida. É assim que uma mesma tarefa orienta o site e o painel da
+            equipe.
+          </p>
+          <a href={workshop.url} target="_blank" rel="noopener noreferrer">
+            Conheça o projeto Shellton ↗
+          </a>
+        </Reveal>
       </div>
     </section>
   );

@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowUpRight } from "lucide-react";
 import {
   Accordion,
@@ -8,45 +6,44 @@ import {
   AccordionTrigger,
 } from "./ui/accordion";
 import { Chapter, Sculpture } from "./chapter";
+import { ProjectLink } from "./project-link";
 import { whatsappLink } from "@/lib/site-config";
 
 const services = [
-  {
-    title: "Sites institucionais",
-    description:
-      "Apresente o seu trabalho com páginas rápidas, preparadas para o Google e com o domínio no seu nome.",
-    points: ["Design exclusivo", "SEO técnico", "Domínio configurado"],
-  },
-  {
-    title: "Lojas e e-commerce",
-    description:
-      "Catálogo, carrinho e checkout. Do produto à confirmação do pedido.",
-    points: ["Mercado Pago", "Painel de pedidos", "Estoque"],
-  },
-  {
-    title: "Sistemas de gestão",
-    description:
-      "O que hoje vive em planilha vira painel, com usuários e dados ao vivo.",
-    points: ["Dashboard", "Multiusuário", "Tempo real"],
-  },
-  {
-    title: "Integrações",
-    description:
-      "Sincronizamos pedidos, pagamentos e mensagens entre os aplicativos que você já usa.",
-    points: ["APIs", "WhatsApp", "Relatórios"],
-  },
-  {
-    title: "Design de interfaces",
-    description:
-      "Testamos os caminhos que o cliente percorre, da primeira visita ao fechamento do pedido.",
-    points: ["Mobile", "Identidade", "Acesso"],
-  },
-  {
-    title: "Manutenção",
-    description:
-      "Corrigimos falhas, melhoramos o desempenho e desenvolvemos novas funções para seu site ou sistema.",
-    points: ["Bugs", "Novas funções", "Performance"],
-  },
+  [
+    "Sites institucionais",
+    "Mostre o que a empresa faz com fotos de obras, serviços e um caminho direto para pedir orçamento. Cuidamos do domínio e da estrutura para buscas.",
+    "baracho",
+    "Conheça a Baracho Industrial",
+  ],
+  [
+    "Lojas virtuais",
+    "Da escolha do tamanho ao pagamento, projetamos a compra no celular e o painel onde a equipe acompanha os pedidos.",
+    "manto",
+    "Explore a loja Seu Manto",
+  ],
+  [
+    "Sistemas de gestão",
+    "Organizamos as tarefas de cada pessoa. Em uma oficina, o cliente escolhe o serviço e a equipe administra os horários e a fila de veículos.",
+    "shellton",
+    "Veja a agenda da Shellton",
+  ],
+  [
+    "Integrações",
+    "Conectamos as etapas que consomem tempo da equipe, como levar um pedido da mesa ao painel da cozinha e à impressão no caixa.",
+    "kabanas",
+    "Veja o Boteco Kabanas Beer",
+  ],
+  [
+    "Design de interfaces",
+    "Desenhamos a navegação a partir da decisão que o visitante precisa tomar. Em um evento, isso inclui conferir as atrações por dia e encontrar os ingressos.",
+    "pmd",
+    "Veja o Camarote PMD",
+  ],
+  [
+    "Manutenção e evolução",
+    "Podemos corrigir falhas no projeto atual, revisar o carregamento das páginas e planejar novas funções. Envie o link e conte o que precisa mudar.",
+  ],
 ];
 
 export function Services() {
@@ -54,24 +51,34 @@ export function Services() {
     <section id="servicos" className="wp-section">
       <div className="wp-wrap wp-duo">
         <div className="wp-content">
-          <Chapter index="01" label="Serviços">
-            O que <em>criamos.</em>
+          <Chapter label="Serviços">
+            O que você precisa <em>resolver?</em>
           </Chapter>
           <Accordion
             type="single"
             collapsible
-            defaultValue={services[0].title}
+            defaultValue={services[0][0]}
             className="wp-list"
           >
-            {services.map(({ title, description, points }, i) => (
+            {services.map(([title, description, scene, link]) => (
               <AccordionItem key={title} value={title}>
-                <AccordionTrigger>
-                  <span className="wp-count">0{i + 1}</span>
-                  {title}
-                </AccordionTrigger>
+                <AccordionTrigger>{title}</AccordionTrigger>
                 <AccordionContent>
-                  {description}
-                  <div className="wp-tags">{points.join("  /  ")}</div>
+                  <p>{description}</p>
+                  {scene ? (
+                    <ProjectLink scene={scene}>{link}</ProjectLink>
+                  ) : (
+                    <a
+                      className="wp-case-link"
+                      href={whatsappLink(
+                        "Olá! Quero conversar sobre a manutenção do meu projeto.",
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Falar sobre manutenção <ArrowUpRight size={17} />
+                    </a>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             ))}
@@ -84,10 +91,10 @@ export function Services() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Tem outra ideia? Fale conosco <ArrowUpRight size={17} />
+            Conversar sobre outra ideia <ArrowUpRight size={17} />
           </a>
         </div>
-        <Sculpture pose="services" caption="W–02   /   Estrutura" />
+        <Sculpture pose="services" />
       </div>
     </section>
   );

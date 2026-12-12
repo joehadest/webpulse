@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Criar conta",
-  description: "Crie sua área WebPulse com nome, e-mail e senha.",
+  description: "Crie sua conta WebPulse com nome, e-mail e senha.",
 };
 
 export default async function CadastroPage({
@@ -25,9 +25,8 @@ export default async function CadastroPage({
   return (
     <AuthShell
       eyebrow="Criar conta"
-      panelTitle="conta · criar"
-      title="Crie sua área"
-      subtitle="Nome, e-mail e uma senha. Foto e o restante você completa depois, se quiser."
+      title="Crie sua conta"
+      subtitle="Use o e-mail que você quer vincular aos seus projetos e assinaturas."
       note={
         buying
           ? "A conta só guarda o seu acesso. O pagamento continua no Mercado Pago, na etapa seguinte."

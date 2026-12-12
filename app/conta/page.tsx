@@ -67,7 +67,6 @@ export default async function ContaPage({
   return (
     <SiteChrome userEmail={user.email} profile={profile}>
       <div className="account-stage">
-        <div aria-hidden className="auth-glow" />
         <div className="shell relative py-12 md:py-16">
           <AccountHeader
             isAdmin={isAdminUser(user)}

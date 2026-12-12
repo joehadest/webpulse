@@ -6,50 +6,56 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Chapter, Sculpture } from "./chapter";
+import { Chapter } from "./chapter";
 import { whatsappLink } from "@/lib/site-config";
 import { ArrowUpRight } from "lucide-react";
+
+import {
+  priceFor,
+  priceText,
+  FREE_MAINTENANCE_MONTHS,
+  MAINTENANCE_CENTS,
+  DELIVERY_WEEKS,
+  formatBRLFromCents,
+} from "@/lib/quote-engine";
 
 const faqs = [
   {
     question: "Quanto custa um site ou sistema?",
-    answer:
-      "No site você monta o orçamento respondendo o questionário. Landing / site: R$ 120/mês, ou R$ 1.200 à vista com 6 meses de manutenção grátis. Sistema com banco (delivery, painéis, pedidos): R$ 120/mês ou R$ 1.200/ano. O Gestão Pro pronto você assina direto na loja, pelos mesmos valores.",
+    answer: `Um site institucional custa ${priceText(priceFor("landing"))} ou ${priceText(priceFor("landing", "annual"))}. Para sistemas com banco de dados, você pode escolher entre ${priceText(priceFor("system"))} e ${priceText(priceFor("system", "annual"))}. No orçamento, você confere qual opção atende ao seu projeto.`,
   },
   {
-    question: "Qual é o prazo de entrega?",
-    answer:
-      "Depois do pagamento, o projeto sob medida fica pronto em até 2 semanas. Não fica no ar na hora — o pagamento reserva o trabalho e eu construo com base no brief que você enviou.",
+    question: "Quando começa a contar o prazo?",
+    answer: `O pagamento confirma o início do trabalho. A entrega de um projeto sob medida leva até ${DELIVERY_WEEKS} semanas. Usamos as informações que você enviou no orçamento e compartilhamos uma prévia durante o desenvolvimento.`,
   },
   {
-    question: "Eu consigo editar o conteúdo depois?",
+    question: "Posso atualizar as informações sem pedir ajuda?",
     answer:
-      "Sim, quando faz sentido para o projeto eu entrego um painel administrativo para você trocar textos, fotos, produtos e preços sozinho. Na entrega eu faço um treinamento mostrando como usar cada parte.",
+      "Se você precisa alterar preços, fotos ou produtos com frequência, indique isso no orçamento. Podemos incluir um painel de edição e mostrar como usá-lo na entrega.",
   },
   {
-    question: "O site fica no meu nome?",
+    question: "Com quem ficam o domínio e o código?",
     answer:
-      "Fica. O domínio é registrado no seu nome, as contas de hospedagem são suas e o código-fonte é entregue para você. Nada fica preso comigo — se um dia quiser trocar de desenvolvedor, você leva tudo.",
+      "Nos projetos sob medida, o domínio e as contas de hospedagem ficam em seu nome. Você recebe os acessos e o código-fonte e pode levar o projeto para outra equipe.",
   },
   {
-    question: "Tem suporte depois da entrega?",
-    answer:
-      "Tem. No site pago à vista, os 6 primeiros meses de manutenção são grátis; depois, cada manutenção custa R$ 120, pedida pelo WhatsApp, sem cobrança automática.",
+    question: "Como funciona a manutenção do site?",
+    answer: `O pagamento à vista do site inclui ${FREE_MAINTENANCE_MONTHS} meses de manutenção. Depois desse período, cada manutenção avulsa custa ${formatBRLFromCents(MAINTENANCE_CENTS)}. Você solicita pelo WhatsApp, sem renovação automática.`,
   },
   {
-    question: "Como funciona o pagamento?",
+    question: "Preciso pagar para pedir um orçamento?",
     answer:
-      "Você descreve a ideia no questionário, vê o valor e paga no site pelo Mercado Pago (com login). Antes de pagar você escolhe o plano: mensal, anual (sistema) ou à vista (site). Também dá para mandar o resumo no WhatsApp se preferir conversar antes.",
+      "Você pode consultar os preços e enviar o resumo pelo WhatsApp antes de contratar. Para pagar pelo site, escolha o plano, entre na sua conta e conclua pelo Mercado Pago.",
   },
   {
-    question: "Você atende fora da minha cidade?",
+    question: "É possível contratar de outra cidade?",
     answer:
-      "Atendo o Brasil inteiro. Todo o processo é remoto — reuniões por vídeo ou WhatsApp, previews por link e entrega online. A distância não muda nada no resultado.",
+      "Atendemos todo o Brasil. Usamos vídeo ou WhatsApp para conversar e um link privado para você testar o projeto no seu dispositivo.",
   },
   {
-    question: "Meu site vai aparecer no Google?",
+    question: "Como o site poderá ser encontrado no Google?",
     answer:
-      "Todos os projetos saem com a base técnica de SEO pronta: carregamento rápido, estrutura correta, versão mobile e dados para o Google entender suas páginas. Isso é o alicerce — posicionamento também depende de conteúdo e tempo, e eu oriento você sobre isso.",
+      "Preparamos a estrutura das páginas, os dados para os buscadores e a versão para celular. A posição nos resultados também depende do conteúdo e das buscas do seu público.",
   },
 ];
 
@@ -58,10 +64,7 @@ export function Faq() {
     <section id="faq" className="wp-section">
       <div className="wp-wrap wp-duo">
         <div>
-          <Chapter index="07" label="Dúvidas">
-            Perguntas <br />
-            <em>frequentes.</em>
-          </Chapter>
+          <Chapter label="Perguntas frequentes">Antes de contratar.</Chapter>
           <a
             className="wp-link"
             href={whatsappLink(
@@ -72,7 +75,6 @@ export function Faq() {
           >
             Tirar uma dúvida pelo WhatsApp <ArrowUpRight size={17} />
           </a>
-          <Sculpture pose="faq" />
         </div>
         <Accordion type="single" collapsible className="wp-list">
           {faqs.map((f) => (

@@ -152,7 +152,6 @@ export default async function AdminPage({
   return (
     <SiteChrome userEmail={user.email}>
       <div className="account-stage">
-        <div aria-hidden className="auth-glow" />
         <div className="shell relative py-12 md:py-16">
           <header className="account-header">
             <p className="eyebrow auth-in" style={d(0)}>

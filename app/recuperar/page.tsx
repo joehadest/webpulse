@@ -16,9 +16,8 @@ export default async function RecoverPage({
   return (
     <AuthShell
       eyebrow="Recuperar senha"
-      panelTitle="conta · recuperar"
-      title="Vamos te ajudar a entrar"
-      subtitle="Informe o e-mail da conta. Se ele existir, enviamos um link para criar uma senha nova."
+      title="Recupere o acesso"
+      subtitle="Informe o e-mail da conta. Se houver um cadastro, enviaremos um link para criar uma nova senha."
       note={
         searchParams.expirado
           ? "Esse link de recuperação expirou ou já foi usado. Peça um novo abaixo."

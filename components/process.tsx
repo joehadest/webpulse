@@ -1,54 +1,46 @@
-import { Chapter, Sculpture } from "./chapter";
+import { Sculpture } from "./chapter";
 import { Reveal } from "./ui/reveal";
 
 const steps = [
   [
     "Conversa",
-    "Começamos pelo que você quer resolver e por quem vai usar o produto. A primeira conversa é gratuita.",
+    "Você mostra como trabalha hoje e onde perde tempo. Na primeira conversa, gratuita, definimos quem vai usar o produto e o que precisa mudar.",
   ],
   [
     "Proposta",
-    "Você recebe o escopo, o prazo e o preço por escrito antes de aprovar o trabalho.",
+    "Você recebe por escrito as funções previstas, o prazo e o valor. Com esse escopo em mãos, decide se quer seguir.",
   ],
   [
-    "Desenvolvimento",
-    "Enviamos uma prévia a cada etapa. Você testa no próprio dispositivo e pede ajustes durante a construção.",
+    "Teste",
+    "A cada etapa, enviamos uma prévia por link privado. Você testa no próprio celular ou computador e aponta o que precisa de ajuste.",
   ],
   [
     "Entrega",
-    "Publicamos o projeto, configuramos o domínio e mostramos como usar o sistema. O suporte segue pelo período combinado.",
+    "Publicamos o projeto e mostramos como operá-lo. Você recebe o código-fonte e os acessos, com o domínio registrado no seu nome.",
   ],
 ];
 
 export function Process() {
   return (
     <section id="processo" className="wp-section">
-      <div className="wp-wrap">
-        <div className="wp-row">
-          <Chapter index="05" label="Como funciona">
-            Da conversa <em>à entrega.</em>
-          </Chapter>
+      <div className="wp-wrap wp-handoff">
+        <div className="wp-handoff-intro">
           <Sculpture pose="process" />
         </div>
-        <ol className="wp-steps">
-          {steps.map(([title, copy], i) => (
-            <Reveal as="li" key={title} delay={i * 0.08}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/3d/process-${i + 1}.webp`}
-                width={484}
-                height={304}
-                alt=""
-                loading="lazy"
-              />
-              <h3>
-                <span className="wp-count">0{i + 1}</span>
-                {title}
-              </h3>
-              <p>{copy}</p>
-            </Reveal>
-          ))}
-        </ol>
+        <div>
+          <h2 className="wp-kicker">Como trabalhamos</h2>
+          <ol>
+            {steps.map(([title, text], i) => (
+              <Reveal key={title} as="li">
+                <h3>
+                  <span>0{i + 1}</span>
+                  {title}
+                </h3>
+                <p>{text}</p>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

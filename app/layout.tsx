@@ -3,19 +3,13 @@ import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
 import "./globals.css";
 import "./motion.css";
+import "./experience.css";
+import { Atmosphere } from "@/components/atmosphere";
 
-const plusJakarta = localFont({
-  src: "../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
-  weight: "400 800",
+const manrope = localFont({
+  src: "../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-sans",
-  display: "swap",
-});
-
-const syne = localFont({
-  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
-  weight: "400 800",
-  preload: false,
-  variable: "--font-display",
   display: "swap",
 });
 
@@ -133,8 +127,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${plusJakarta.variable} ${syne.variable} ${mono.variable}`}>
+    <html
+      lang="pt-BR"
+      data-scroll-behavior="smooth"
+      className={`${manrope.variable} ${mono.variable}`}
+    >
       <body className="font-sans antialiased bg-background min-h-screen">
+        <Atmosphere />
         {children}
         <script
           type="application/ld+json"

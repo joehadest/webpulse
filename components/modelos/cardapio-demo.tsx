@@ -104,7 +104,7 @@ export function CardapioDemo({ plan, included }: { plan: DemoPlan; included: str
   return (
     <DemoShell
       modelo="Cardápio digital"
-      ownerLabel="O que você controla"
+      kind="cardapio"
       view={view}
       onView={changeView}
       badge={view === "painel" ? 0 : orders.filter((order) => order.fresh).length}
@@ -167,30 +167,15 @@ function Customer({
 
   return (
     <div className="pb-28">
-      <section className="relative overflow-hidden border-b border-[var(--line)]">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.18),transparent_60%)]" />
-        <div className="relative mx-auto max-w-5xl px-4 py-7 sm:px-8">
-          <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-sky-400/30 bg-black">
-              <WebPulseLogo size={44} className="h-11 w-11" />
-            </span>
-            <div className="min-w-0">
-              <p className="mono text-[10px] uppercase tracking-[0.2em] text-sky-300">Cardápio da mesa</p>
-              <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-1 sm:text-3xl">Lanchonete WebPulse</h1>
-            </div>
-          </div>
-          <p className="mt-4 text-sm text-2">Escolha seus favoritos e faça o pedido por aqui.</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-emerald-300">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Aberto agora
-            </span>
-            <span className="text-3">Pedidos na mesa</span>
-          </div>
+      <section className="sample-cover food-cover">
+        <div>
+          <p>Cardápio da mesa</p>
+          <h1>Lanchonete<br/> WebPulse</h1>
+          <span><i/> Aberto agora</span>
         </div>
       </section>
 
-      <div className="sticky top-[113px] z-30 border-b border-[var(--line)] bg-background/95 backdrop-blur-xl md:top-[65px]">
+      <div className="demo-toolbar">
         <div className="mx-auto max-w-5xl px-4 py-3 sm:px-8">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-3" aria-hidden />
@@ -234,7 +219,7 @@ function Customer({
                 {group.name}
                 <span aria-hidden className="h-px flex-1 bg-[var(--line)]" />
               </h2>
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="menu-products grid gap-3 md:grid-cols-2">
                 {group.items.map((product) => (
                   <li key={product.id}>
                     <button
@@ -558,7 +543,7 @@ function Owner({
         <WebPulseLogo size={36} className="h-9 w-9" />
         <div>
           <h1 className="text-xl font-bold text-1">Painel da Lanchonete WebPulse</h1>
-          <p className="text-xs text-3">Só você e sua equipe entram aqui.</p>
+          <p className="text-xs text-3">Visão da equipe com dados de exemplo.</p>
         </div>
       </div>
 

@@ -25,14 +25,13 @@ export default async function LoginPage({
   return (
     <AuthShell
       eyebrow="Entrar"
-      panelTitle="conta · entrar"
-      title="Bem-vindo de volta"
-      subtitle="Sua área guarda o perfil, as assinaturas e os links dos sistemas. Entre quando quiser."
+      title="Minha conta"
+      subtitle="Acompanhe seus projetos, gerencie assinaturas e abra os sistemas da sua empresa."
       note={
         searchParams.error
           ? "Não foi possível confirmar o acesso. Tente entrar de novo."
           : buying
-            ? "Para concluir o pagamento, entre ou crie sua conta. Leva menos de um minuto e não pede cartão aqui."
+            ? "Entre ou crie uma conta para continuar com o pagamento pelo Mercado Pago."
             : null
       }
     >

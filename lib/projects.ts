@@ -2,6 +2,7 @@ export interface Project {
   kind: string;
   /** Quebrado em linhas para o título grande respirar. */
   title: string[];
+  challenge: string;
   description: string;
   tags: string[];
   url: string;
@@ -17,8 +18,9 @@ export const projects: Project[] = [
   {
     kind: "Landing de eventos",
     title: ["Camarote", "PMD"],
+    challenge: "Como escolher o dia da festa pelo celular?",
     description:
-      "Venda de ingressos com line-up, galeria e animações de rolagem. Feita para converter no celular, onde acontece a maior parte do acesso.",
+      "A programação reúne artistas por data. O visitante confere as atrações, vê fotos do espaço e segue para a compra do ingresso.",
     tags: ["React", "Vite", "Framer Motion"],
     url: "https://camarotepmd.webpulseservicos.com/",
     accent: "#ffb324",
@@ -31,8 +33,9 @@ export const projects: Project[] = [
   {
     kind: "Site institucional",
     title: ["Baracho", "Industrial"],
+    challenge: "Como mostrar a execução de um serviço industrial?",
     description:
-      "Isolamento térmico e acústico, proteção passiva, alpinismo, pintura e solda. Visual industrial em preto e vermelho, com obras reais e orçamento direto.",
+      "A galeria organiza fotos das obras por especialidade. Quem procura isolamento, pintura ou solda pode conferir o trabalho e solicitar uma proposta.",
     tags: ["React", "Tailwind CSS", "SEO"],
     url: "https://barachosolucoes.com/",
     accent: "#ff4444",
@@ -46,8 +49,9 @@ export const projects: Project[] = [
   {
     kind: "Cardápio e pedidos",
     title: ["Rei dos", "Salgados"],
+    challenge: "Da vitrine ao pedido por WhatsApp.",
     description:
-      "Vitrine escura e dourada, coxinha em destaque, cardápio, status da loja e pedido pelo WhatsApp. Entrega a partir de R$ 2.",
+      "A página informa se a loja está aberta e destaca a coxinha da casa. O cliente escolhe os salgados no cardápio e envia o pedido pelo WhatsApp.",
     tags: ["Next.js", "Prisma", "PostgreSQL"],
     url: "https://reidossalgados.webpulseservicos.com/",
     accent: "#efbf5d",
@@ -60,8 +64,9 @@ export const projects: Project[] = [
   {
     kind: "E-commerce completo",
     title: ["Seu", "Manto"],
+    challenge: "Uma peça, várias cores, tamanhos e estoques.",
     description:
-      "Loja de camisetas de ponta a ponta: vitrine, carrinho, checkout com pagamento online, painel administrativo e pedidos atualizando em tempo real.",
+      "O cliente escolhe a variação, paga pelo Mercado Pago e acompanha a compra. A equipe gerencia produtos e pedidos no painel da loja.",
     tags: ["Next.js", "Supabase", "Mercado Pago"],
     url: "https://seumanto.webpulseservicos.com/",
     accent: "#ffcf1e",
@@ -74,8 +79,9 @@ export const projects: Project[] = [
   {
     kind: "Site + painel administrativo",
     title: ["Shellton", "Auto Mecânica"],
+    challenge: "O carro entrou na oficina. Em que ponto da fila está?",
     description:
-      "Oficina com agendamento online, fila pública atualizando ao vivo e dashboard para a equipe gerenciar os atendimentos do dia.",
+      "O cliente agenda o serviço e consulta a fila pública. A equipe organiza os atendimentos no painel, com atualizações em tempo real.",
     tags: ["Next.js", "TypeScript", "Supabase Realtime"],
     url: "https://shelltonautomecanica.webpulseservicos.com/",
     accent: "#ff3446",
@@ -88,8 +94,9 @@ export const projects: Project[] = [
   {
     kind: "Gestão de restaurante",
     title: ["Boteco", "Kabanas Beer"],
+    challenge: "Como ligar as mesas à cozinha e ao caixa?",
     description:
-      "Cardápio digital, pedidos por mesa e PDV integrados ao controle de caixa e estoque. Painel de cozinha em tempo real e impressão de pedidos para acompanhar a operação do boteco.",
+      "O pedido feito no celular chega ao painel de preparo e pode ser impresso. O caixa, as comandas e o estoque fazem parte do mesmo sistema.",
     tags: ["Next.js", "Supabase", "Tempo real"],
     url: "https://kabanasbeer.webpulseservicos.com/cardapio/kabanas",
     accent: "#ffc752",
@@ -103,8 +110,9 @@ export const projects: Project[] = [
   {
     kind: "Plataforma de campanhas",
     title: ["Jeiel", "Tattoo"],
+    challenge: "Quais números ainda estão disponíveis?",
     description:
-      "Campanhas com seleção de números, área do participante e resultados públicos. Painel administrativo para gerenciar reservas, conferir pagamentos e personalizar a identidade visual do site.",
+      "Uma grade permite escolher os números da campanha. O participante consulta suas reservas e o resultado, e a equipe confere os pagamentos.",
     tags: ["React", "TypeScript", "Supabase"],
     url: "https://jeieltattoo.webpulseservicos.com/",
     accent: "#f5c53b",
@@ -117,8 +125,9 @@ export const projects: Project[] = [
   {
     kind: "Site institucional industrial",
     title: ["DRM", "Serviços"],
+    challenge: "O que a equipe já montou em campo?",
     description:
-      "Apresentação de serviços de montagem e manutenção industrial, com galeria de obras, vídeos e portfólio de especialidades. Contato comercial direto para transformar visitas em oportunidades de negócio.",
+      "Fotografias e vídeos de obras apresentam as especialidades de montagem e manutenção industrial e levam ao contato comercial.",
     tags: ["React", "Vite", "TypeScript"],
     url: "https://drmm.webpulseservicos.com/",
     accent: "#60b9f3",
@@ -131,8 +140,9 @@ export const projects: Project[] = [
   {
     kind: "Cardápio digital e pedidos",
     title: ["Do’Cheff", "RN"],
+    challenge: "Da escolha da pizza ao acompanhamento da entrega.",
     description:
-      "Cardápio digital para consultar os produtos do restaurante, montar o pedido e acompanhar seu andamento. Uma experiência de delivery pensada para facilitar a compra pelo celular.",
+      "O cardápio separa os pratos por categoria. No celular, o cliente consulta os itens, monta o pedido e acompanha o andamento da compra.",
     tags: ["Next.js", "TypeScript", "MongoDB"],
     url: "https://www.do-cheff-rn.com.br/",
     accent: "#ff6750",

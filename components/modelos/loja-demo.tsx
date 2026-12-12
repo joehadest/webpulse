@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Package, ShoppingCart } from "lucide-react";
+import { Check, Package, ShoppingCart, SlidersHorizontal } from "lucide-react";
 import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import {
   AlsoIncluded,
@@ -94,7 +94,7 @@ export function LojaDemo({ plan, included }: { plan: DemoPlan; included: string[
   return (
     <DemoShell
       modelo="Loja virtual"
-      ownerLabel="O que você controla"
+      kind="loja"
       view={view}
       onView={changeView}
       badge={view === "painel" ? 0 : orders.filter((order) => order.fresh).length}
@@ -128,6 +128,7 @@ function Store({
   onPay: (items: CartItem[]) => number;
   onOwner: () => void;
 }) {
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [category, setCategory] = useState("");
   const [size, setSize] = useState("");
   const [sort, setSort] = useState("recent");
@@ -148,7 +149,7 @@ function Store({
 
   return (
     <div className="pb-16">
-      <div className="sticky top-[113px] z-30 border-b border-[var(--line)] bg-background/95 backdrop-blur-xl md:top-[65px]">
+      <div className="demo-toolbar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-8">
           <WebPulseLogo size={36} className="h-9 w-9 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-sm font-bold text-1">Loja WebPulse</span>
@@ -166,20 +167,18 @@ function Store({
         </div>
       </div>
 
-      <section className="relative overflow-hidden border-b border-[var(--line)]">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.2),transparent_65%)]" />
-        <div className="relative mx-auto max-w-5xl px-4 py-10 text-center sm:py-14">
-          <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-1 sm:text-5xl">
-            Vista a sua <span className="text-sky-400">marca.</span>
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-2">
-            Coleção de exemplo da Loja WebPulse. No seu sistema, entram os seus produtos.
-          </p>
+      <section className="sample-cover fashion-cover">
+        <div>
+          <p>Coleção de exemplo</p>
+          <h1>Vista a sua<br/><em>marca.</em></h1>
         </div>
       </section>
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
-        <div className={cn(demoCard, "flex flex-wrap items-end gap-x-6 gap-y-4 p-4")}>
+        <button className="filter-toggle" aria-expanded={filtersOpen} aria-controls="store-filters" onClick={()=>setFiltersOpen(v=>!v)}>
+          <SlidersHorizontal size={16}/> Filtrar e ordenar <span>{visible.length} {visible.length===1?"produto":"produtos"}</span>
+        </button>
+        <div id="store-filters" className="store-filters" data-open={filtersOpen}>
           <Filter label="Categoria" options={["", "Vestuário", "Acessórios"]} empty="Todas" value={category} onChange={setCategory} />
           <Filter label="Tamanho" options={["", ...CLOTHES]} empty="Todos" value={size} onChange={setSize} />
           <label className="block w-full sm:ml-auto sm:w-48">
@@ -194,7 +193,7 @@ function Store({
 
         {visible.length === 0 && <p className="py-12 text-center text-sm text-3">Nenhum produto com esses filtros.</p>}
 
-        <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+        <ul className="store-products mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
           {visible.map((product) => (
             <li key={product.id} className={cn(demoCard, "flex flex-col overflow-hidden")}>
               <div className="relative aspect-square bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.17),rgba(255,255,255,0.025)_70%)]">
@@ -481,7 +480,7 @@ function Admin({
         <WebPulseLogo size={36} className="h-9 w-9" />
         <div>
           <h1 className="text-xl font-bold text-1">Painel da Loja WebPulse</h1>
-          <p className="text-xs text-3">Só você e sua equipe entram aqui.</p>
+          <p className="text-xs text-3">Visão da equipe com dados de exemplo.</p>
         </div>
       </div>
 

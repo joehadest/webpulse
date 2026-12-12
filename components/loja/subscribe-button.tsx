@@ -6,9 +6,11 @@ import { Loader2 } from "lucide-react";
 
 export function SubscribeButton({
   planId,
+  returnTo,
   label = "Assinar",
 }: {
   planId: string;
+  returnTo: string;
   label?: string;
 }) {
   const router = useRouter();
@@ -32,9 +34,7 @@ export function SubscribeButton({
       };
 
       if (res.status === 401 || data.loginRequired) {
-        router.push(
-          `/login?next=${encodeURIComponent(`/loja`)}`,
-        );
+        router.push(`/login?next=${encodeURIComponent(returnTo)}`);
         return;
       }
 
@@ -57,6 +57,7 @@ export function SubscribeButton({
         type="button"
         onClick={handleClick}
         disabled={loading}
+        aria-busy={loading}
         className="btn-primary w-full disabled:opacity-60"
       >
         {loading ? (
@@ -69,7 +70,9 @@ export function SubscribeButton({
         )}
       </button>
       {error && (
-        <p className="text-center text-sm text-red-300">{error}</p>
+        <p role="alert" className="text-center text-sm text-red-300">
+          {error}
+        </p>
       )}
     </div>
   );

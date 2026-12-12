@@ -6,7 +6,6 @@ import { ArrowRight, ArrowUp, ArrowUpRight, MessageCircle } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { Sculpture } from "./chapter";
 import { LiveStatus } from "@/components/ui/chrome";
-import { PulseLine } from "@/components/ui/pulse-line";
 
 import { useBusinessStatus } from "@/lib/business-hours";
 import {
@@ -40,7 +39,7 @@ const serviceLinks = [
 const contactLinks = [
   {
     label: "WhatsApp",
-    value: "Resposta em até 24h",
+    value: "Falar com a WebPulse",
     href: whatsappLink("Olá! Vim pelo site da WebPulse."),
   },
   {
@@ -63,13 +62,15 @@ function ColumnTitle({ children }: { children: string }) {
 /** Horário de atendimento com relógio de Brasília ao vivo. */
 function Availability() {
   const status = useBusinessStatus();
-  const online = status?.online ?? true;
+  const online = status?.online ?? false;
   const { open, close } = siteConfig.hours;
 
   return (
     <div className="space-y-2">
       <LiveStatus online={online}>
-        {online ? "Online agora" : `Fora do horário · volto às ${open}h`}
+        {online
+          ? "Dentro do horário de atendimento"
+          : "Fora do horário de atendimento"}
       </LiveStatus>
       <p className="mono text-[11px] text-3">
         Seg.–sáb., {open}h–{close}h ·{" "}
@@ -112,12 +113,11 @@ export function Footer() {
 
   return (
     <footer className="wp-footer relative">
-      <PulseLine className="pointer-events-none absolute inset-x-0 top-0 -translate-y-1/2 opacity-90" />
       <div className="wp-wrap">
         <div className="wp-row">
           <div>
             <h2 className="wp-title">
-              Vamos <em>conversar?</em>
+              Prefere falar <em>pelo WhatsApp?</em>
             </h2>
             <div className="wp-actions">
               <a
@@ -129,7 +129,7 @@ export function Footer() {
                 className="wp-cta"
               >
                 <MessageCircle size={18} />
-                WhatsApp
+                Iniciar conversa
               </a>
               <a href="#contato" className="wp-link">
                 Orçamento <ArrowRight size={18} />
@@ -214,9 +214,7 @@ export function Footer() {
         {/* Linha final */}
         <div className="mono flex flex-col gap-4 border-t border-white/[0.07] py-6 text-[11px] text-3 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} WebPulse. Todos os direitos reservados.</p>
-          <p className="hidden md:block">
-            Feito sob medida · Next.js + Three.js
-          </p>
+
           <a
             href="#top"
             className="group inline-flex items-center gap-2 text-2 hover:text-1"

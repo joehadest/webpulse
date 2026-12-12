@@ -16,26 +16,23 @@ export function SiteChrome({
   profile?: Profile | null;
 }) {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[var(--shell)] items-center justify-between px-[var(--gutter)]">
-          <Link
-            href="/"
-            className="flex items-center gap-3 text-[var(--text-1)]"
-            aria-label={siteConfig.name}
-          >
-            <WebPulseLogo size={36} className="h-9 w-9" />
-            <span className="font-display text-lg font-semibold tracking-tight">
-              {siteConfig.name}
-            </span>
+    <div className="studio-shell min-h-screen">
+      <header className="suite-bar">
+        <div className="shell flex items-center justify-between">
+          <Link href="/" className="suite-brand" aria-label={siteConfig.name}>
+            <WebPulseLogo size={50} loading="eager" />
+            <span>{siteConfig.name}</span>
           </Link>
 
-          <nav className="flex items-center gap-1 sm:gap-2">
+          <nav
+            aria-label="Navegação"
+            className="flex items-center gap-1 sm:gap-2"
+          >
             <Link
               href="/loja"
               className="rounded-full px-3 py-2 text-sm text-[var(--text-2)] transition hover:text-white"
             >
-              Loja
+              Planos
             </Link>
             {userEmail ? (
               <>
@@ -62,7 +59,10 @@ export function SiteChrome({
                 </form>
               </>
             ) : (
-              <Link href="/login?next=/conta" className="btn-ghost h-9 px-4 text-sm">
+              <Link
+                href="/login?next=/conta"
+                className="btn-ghost h-9 px-4 text-sm"
+              >
                 Minha conta
               </Link>
             )}

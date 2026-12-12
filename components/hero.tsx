@@ -28,12 +28,12 @@ export function Hero() {
             <span>sob medida.</span>
           </h1>
           <p>
-            Criamos sites, lojas virtuais e sistemas de gestão que simplificam o
-            dia a dia da sua empresa.
+            Criamos sites, lojas e sistemas para quem vende, recebe pedidos e
+            organiza o trabalho da equipe.
           </p>
           <div className="wp-actions">
             <a href="#contato" className="wp-cta">
-              Iniciar projeto <ArrowUpRight size={20} />
+              <span>Montar orçamento</span> <ArrowUpRight size={20} />
             </a>
             <a href="#portfolio" className="wp-link">
               Ver projetos <ArrowDown size={17} />
@@ -44,11 +44,8 @@ export function Hero() {
         <div className="wp-bottom">
           <a href="#servicos">
             <MoveDown size={18} />
-            Role para explorar
+            Conhecer os serviços
           </a>
-          <span className="wp-signature" aria-hidden>
-            W–01 <i /> Pulse
-          </span>
         </div>
       </div>
     </section>

@@ -3,19 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Pose, createPulse } from "./pulse-renderer";
-import { paintField } from "./pulse-field";
 
 type Studio = Awaited<ReturnType<typeof createPulse>>;
 
 export function PulseScene() {
-  const field = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const toggle = useRef<() => void>(() => {});
   const [paused, setPaused] = useState(false);
   const [active, setActive] = useState(false);
   useEffect(() => {
     const el = canvas.current!,
-      sky = field.current!,
       stage = el.parentElement!;
     const root = stage.closest<HTMLElement>(".wp")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -65,7 +62,6 @@ export function PulseScene() {
       dirty = true;
     }
     function resize() {
-      paintField(sky);
       measure();
       studio?.resize();
     }
@@ -106,22 +102,39 @@ export function PulseScene() {
       // Follow the nearest content slot. Dim while passing behind text.
       const position =
         progress < 0.27 ? 0 : progress > 0.73 ? 1 : (progress - 0.27) / 0.46;
-      const opening = a.pose === "hero" && innerWidth > 850;
-      const movement = opening ? t : position * position * (3 - 2 * position);
+      const continuous =
+        a.pose === "hero" || (a.pose === "studio" && b.pose === "process");
+      // On narrow screens the two slots often have whole paragraphs between
+      // them. Follow the section until its model is out of view.
+      const stacked = innerWidth <= 850;
+      const movement = stacked
+        ? Number(progress >= 0.5)
+        : continuous
+          ? t
+          : position * position * (3 - 2 * position);
       const center = mix(a.center, b.center, movement) - scrollY;
       const side = mix(a.width, b.width, movement);
       const crossing = Math.sin(Math.PI * t);
-      const opacity = opening ? 1 : 1 - crossing * crossing * 0.98;
+      const visibility = stacked
+        ? Math.min(1, Math.abs(progress - 0.5) * 6)
+        : continuous
+          ? 1
+          : 1 - crossing * crossing;
+      // Let the product screens occupy the foreground of the store.
+      const opacity =
+        visibility *
+        mix(a.pose === "shop" ? 0.16 : 1, b.pose === "shop" ? 0.16 : 1, t);
       const left = mix(a.left, b.left, movement);
       stage.style.transform = `translate3d(${left}px,${center}px,0) scale(${side / canvasSize})`;
       stage.style.opacity = String(opacity);
       if (
-        (opacity < 0.14 ||
-          center + side * 0.5 < 0 ||
-          center - side * 0.5 > innerHeight) &&
-        !dirty
-      )
+        center + side * 0.5 < 0 ||
+        center - side * 0.5 > innerHeight ||
+        opacity < 0.08
+      ) {
+        dirty = false;
         return;
+      }
       dirty = false;
       const smooth = 1 - Math.exp(-elapsed * 8);
       x = mix(x, tx, smooth);
@@ -237,7 +250,6 @@ export function PulseScene() {
   }, []);
   return (
     <>
-      <canvas ref={field} aria-hidden className="wp-field" />
       <div className="wp-stage" aria-hidden>
         <canvas ref={canvas} />
       </div>

@@ -28,8 +28,7 @@ export default async function NovaSenhaPage() {
   return (
     <AuthShell
       eyebrow="Nova senha"
-      panelTitle="conta · nova senha"
-      title="Crie sua senha nova"
+      title="Escolha uma nova senha"
       subtitle="Último passo. Depois disso você já entra direto na sua área."
     >
       <NewPasswordForm />

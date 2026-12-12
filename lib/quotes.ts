@@ -5,7 +5,7 @@ export async function getUserQuotes(userId: string): Promise<ProjectQuote[]> {
   if (!isSupabaseConfigured()) return [];
 
   const { createClient } = await import("@/lib/supabase/server");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("project_quotes")
     .select("*")

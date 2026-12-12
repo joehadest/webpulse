@@ -6,18 +6,10 @@ export interface Project {
   tags: string[];
   url: string;
   accent: string;
-  /**
-   * Projeto em destaque: o único que aparece com prévia AO VIVO no
-   * portfólio. Os demais ficam na lista "Ver todos", sem iframe — cada
-   * prévia carrega um site inteiro, então só uma deixa a página leve.
-   */
   featured?: boolean;
-  /**
-   * Captura estática do site (WebP leve, em /public/projects). No celular
-   * ela substitui a prévia ao vivo; no desktop aparece enquanto carrega.
-   */
-  poster?: string;
-  presentation?: { backdrop: string; phone: string };
+  /** Nome da direção de arte e prefixo dos arquivos em /projects/showcase. */
+  scene: string;
+  screens: { label: string; phone?: boolean }[];
 }
 
 /** Projetos publicados, conferidos no GitHub e nos domínios de produção. */
@@ -29,7 +21,12 @@ export const projects: Project[] = [
       "Venda de ingressos com line-up, galeria e animações de rolagem. Feita para converter no celular, onde acontece a maior parte do acesso.",
     tags: ["React", "Vite", "Framer Motion"],
     url: "https://camarotepmd.webpulseservicos.com/",
-    accent: "#a78bfa",
+    accent: "#ffb324",
+    scene: "pmd",
+    screens: [
+      { label: "Página do evento" },
+      { label: "Line-up no celular", phone: true },
+    ],
   },
   {
     kind: "Site institucional",
@@ -38,13 +35,13 @@ export const projects: Project[] = [
       "Isolamento térmico e acústico, proteção passiva, alpinismo, pintura e solda. Visual industrial em preto e vermelho, com obras reais e orçamento direto.",
     tags: ["React", "Tailwind CSS", "SEO"],
     url: "https://barachosolucoes.com/",
-    accent: "#e10600",
+    accent: "#ff4444",
+    scene: "baracho",
+    screens: [
+      { label: "Página institucional" },
+      { label: "Galeria de obras", phone: true },
+    ],
     featured: true,
-    poster: "/projects/baracho-apresentacao.webp",
-    presentation: {
-      backdrop: "/projects/baracho-corredor.webp",
-      phone: "/projects/phone-baracho.webp",
-    },
   },
   {
     kind: "Cardápio e pedidos",
@@ -53,8 +50,12 @@ export const projects: Project[] = [
       "Vitrine escura e dourada, coxinha em destaque, cardápio, status da loja e pedido pelo WhatsApp. Entrega a partir de R$ 2.",
     tags: ["Next.js", "Prisma", "PostgreSQL"],
     url: "https://reidossalgados.webpulseservicos.com/",
-    accent: "#e4c15a",
-    poster: "/projects/reidossalgados.webp",
+    accent: "#efbf5d",
+    scene: "rei",
+    screens: [
+      { label: "Vitrine de salgados" },
+      { label: "Vitrine no celular", phone: true },
+    ],
   },
   {
     kind: "E-commerce completo",
@@ -63,7 +64,12 @@ export const projects: Project[] = [
       "Loja de camisetas de ponta a ponta: vitrine, carrinho, checkout com pagamento online, painel administrativo e pedidos atualizando em tempo real.",
     tags: ["Next.js", "Supabase", "Mercado Pago"],
     url: "https://seumanto.webpulseservicos.com/",
-    accent: "#818cf8",
+    accent: "#ffcf1e",
+    scene: "manto",
+    screens: [
+      { label: "Vitrine da semana" },
+      { label: "Loja no celular", phone: true },
+    ],
   },
   {
     kind: "Site + painel administrativo",
@@ -72,7 +78,12 @@ export const projects: Project[] = [
       "Oficina com agendamento online, fila pública atualizando ao vivo e dashboard para a equipe gerenciar os atendimentos do dia.",
     tags: ["Next.js", "TypeScript", "Supabase Realtime"],
     url: "https://shelltonautomecanica.webpulseservicos.com/",
-    accent: "#2dd4bf",
+    accent: "#ff3446",
+    scene: "shellton",
+    screens: [
+      { label: "Página da oficina" },
+      { label: "Agendamento de serviço", phone: true },
+    ],
   },
   {
     kind: "Gestão de restaurante",
@@ -81,7 +92,13 @@ export const projects: Project[] = [
       "Cardápio digital, pedidos por mesa e PDV integrados ao controle de caixa e estoque. Painel de cozinha em tempo real e impressão de pedidos para acompanhar a operação do boteco.",
     tags: ["Next.js", "Supabase", "Tempo real"],
     url: "https://kabanasbeer.webpulseservicos.com/cardapio/kabanas",
-    accent: "#d4af37",
+    accent: "#ffc752",
+    scene: "kabanas",
+    screens: [
+      { label: "Cardápio da mesa", phone: true },
+      { label: "Detalhes da bebida", phone: true },
+      { label: "Petiscos e porções", phone: true },
+    ],
   },
   {
     kind: "Plataforma de campanhas",
@@ -90,7 +107,12 @@ export const projects: Project[] = [
       "Campanhas com seleção de números, área do participante e resultados públicos. Painel administrativo para gerenciar reservas, conferir pagamentos e personalizar a identidade visual do site.",
     tags: ["React", "TypeScript", "Supabase"],
     url: "https://jeieltattoo.webpulseservicos.com/",
-    accent: "#e4bd76",
+    accent: "#f5c53b",
+    scene: "jeiel",
+    screens: [
+      { label: "Campanha em destaque" },
+      { label: "Seleção de números", phone: true },
+    ],
   },
   {
     kind: "Site institucional industrial",
@@ -99,7 +121,12 @@ export const projects: Project[] = [
       "Apresentação de serviços de montagem e manutenção industrial, com galeria de obras, vídeos e portfólio de especialidades. Contato comercial direto para transformar visitas em oportunidades de negócio.",
     tags: ["React", "Vite", "TypeScript"],
     url: "https://drmm.webpulseservicos.com/",
-    accent: "#fb923c",
+    accent: "#60b9f3",
+    scene: "drm",
+    screens: [
+      { label: "Página institucional" },
+      { label: "Serviços em destaque", phone: true },
+    ],
   },
   {
     kind: "Cardápio digital e pedidos",
@@ -108,6 +135,11 @@ export const projects: Project[] = [
       "Cardápio digital para consultar os produtos do restaurante, montar o pedido e acompanhar seu andamento. Uma experiência de delivery pensada para facilitar a compra pelo celular.",
     tags: ["Next.js", "TypeScript", "MongoDB"],
     url: "https://www.do-cheff-rn.com.br/",
-    accent: "#f87171",
+    accent: "#ff6750",
+    scene: "cheff",
+    screens: [
+      { label: "Página do restaurante" },
+      { label: "Cardápio de pizzas", phone: true },
+    ],
   },
 ];

@@ -18,6 +18,7 @@ import {
   billingOf,
   formatBRLFromCents,
   freeMaintenanceUntil,
+  maintenanceActive,
   quotePriceText,
 } from "@/lib/quote-engine";
 import { getUserQuotes } from "@/lib/quotes";
@@ -128,7 +129,7 @@ function QuoteCard({ quote, delay, email }: { quote: ProjectQuote; delay: number
     isUpfront(quote) && quote.setup_paid_at && ["paid", "in_progress", "done"].includes(quote.status)
       ? freeMaintenanceUntil(quote.setup_paid_at)
       : null;
-  const freeActive = freeUntil !== null && freeUntil.getTime() > Date.now();
+  const freeActive = freeUntil !== null && maintenanceActive(freeUntil);
   const monthlyActive = quote.monthly_status === "active";
   const contact = quoteContactIntro(quote);
 
@@ -247,10 +248,11 @@ function EmptyState({
 }
 
 export default async function DashboardPage({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams: { checkout?: string; quote?: string; ref?: string };
+  searchParams: Promise<{ checkout?: string; quote?: string; ref?: string }>;
 }) {
+  const searchParams = await query;
   if (!isSupabaseConfigured()) {
     return (
       <SiteChrome>
@@ -264,7 +266,7 @@ export default async function DashboardPage({
     );
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

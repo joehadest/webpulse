@@ -6,9 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "pack:pulse": "node scripts/pack-pulse.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/syne": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@radix-ui/react-accordion": "^1.2.12",
     "@supabase/ssr": "^0.12.7",
@@ -17,19 +21,25 @@
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.460.0",
     "mercadopago": "^3.6.2",
-    "next": "14.2.18",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tailwind-merge": "^2.5.4"
+    "meshoptimizer": "^1.3.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^2.5.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^22.9.0",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
     "dotenv": "^18.0.10",
-    "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.18",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3"

@@ -1,340 +1,362 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
-import FlowArt, { FlowSection } from "@/components/ui/story-scroll";
-import { LiveSitePreview } from "@/components/ui/live-site-preview";
-import { Reveal } from "@/components/ui/reveal";
-import { Section } from "@/components/ui/section";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { whatsappLink } from "@/lib/site-config";
+import Image from "next/image";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import {
+  ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Maximize2,
+} from "lucide-react";
+import { LiveSitePreview } from "./ui/live-site-preview";
+import { Chapter, Sculpture } from "./chapter";
 import { projects, type Project } from "@/lib/projects";
+import styles from "./portfolio.module.css";
 
-const ruleClass = "border-0 border-t border-white/[0.08]";
-const sectionStyle = { background: "var(--background)", color: "var(--text-1)" };
+const slides = [...projects].sort(
+  (a, b) => Number(!!b.featured) - Number(!!a.featured),
+);
+const wrap = (value: number) => (value + slides.length) % slides.length;
+const number = (value: number) => String(value).padStart(2, "0");
+const title = (project: Project) => project.title.join(" ");
+const picture = (project: Project, index: number | "thumb") =>
+  `/projects/showcase/${project.scene}-${index}.webp`;
+const tint = (project: Project) =>
+  ({ "--tone": project.accent }) as CSSProperties;
 
-/* O destaque é escolhido em lib/projects.ts (featured: true). */
-const featured = projects.find((p) => p.featured) ?? projects[0];
-const others = projects.filter((p) => p !== featured);
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Faixa de celulares — substitui o render 3D antigo. Telas reais só onde a captura está certa. */
-const phoneStrip: {
-  title: string;
-  url: string;
-  tilt: number;
-  image: string;
-}[] = [
-  {
-    title: "Camarote PMD",
-    url: "https://camarotepmd.webpulseservicos.com/",
-    tilt: -16,
-    image: "/projects/phone-camarote.webp",
-  },
-  {
-    title: "Rei dos Salgados",
-    url: "https://reidossalgados.webpulseservicos.com/",
-    tilt: -8,
-    image: "/projects/phone-rei.webp",
-  },
-  {
-    title: "Seu Manto",
-    url: "https://seumanto.webpulseservicos.com/",
-    tilt: 0,
-    image: "/projects/phone-manto.webp",
-  },
-  {
-    title: "Shellton",
-    url: "https://shelltonautomecanica.webpulseservicos.com/",
-    tilt: 8,
-    image: "/projects/phone-shellton.webp",
-  },
-  {
-    title: "Baracho",
-    url: "https://barachosolucoes.com/",
-    tilt: 16,
-    image: "/projects/phone-baracho.webp",
-  },
-];
-
-function ProjectPhones() {
+function Presentation({
+  project,
+  leaving,
+}: {
+  project: Project;
+  leaving: boolean;
+}) {
   return (
-    <div className="project-phones" aria-label="Projetos no ar">
-      <div className="project-phones-row">
-        {phoneStrip.map((phone) => (
-          <a
-            key={phone.url}
-            href={phone.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="project-phone"
-            style={{ "--tilt": `${phone.tilt}deg` } as CSSProperties}
+    <div
+      className={styles.scene}
+      data-scene={project.scene}
+      data-leaving={leaving}
+      style={tint(project)}
+      aria-hidden
+    >
+      <div className={styles.set}>
+        <div className={styles.dressing} />
+        <div className={styles.detail} />
+        {project.screens.map((screen, i) => (
+          <div
+            key={screen.label}
+            className={styles.device}
+            data-device={screen.phone ? "phone" : "desktop"}
+            data-layer={i}
           >
-            <span className="project-phone-bezel">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={phone.image}
-                alt={`Tela de ${phone.title}`}
-                className="project-phone-shot"
-              />
-            </span>
-          </a>
+            <Image
+              src={picture(project, i)}
+              width={screen.phone ? 624 : 1560}
+              height={screen.phone ? 1350 : 975}
+              alt=""
+              unoptimized
+              draggable={false}
+            />
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
+export function Portfolio() {
+  const [{ index, previous, direction }, setSlide] = useState({
+    index: 0,
+    previous: -1,
+    direction: 1,
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState<Project | null>(null);
+  const target = useRef(0);
+  const sequence = useRef(0);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const current = slides[index];
 
-/** Único projeto com prévia ao vivo — a "experiência" do portfólio. */
-function FeaturedProject({ project }: { project: Project }) {
+  // Only decode the requested slides. A later choice always supersedes a slow download.
+  async function select(next: number, dir: number) {
+    const request = ++sequence.current;
+    target.current = next;
+    setError("");
+    if (next === index) {
+      setBusy(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      await Promise.all(
+        slides[next].screens.map(async (_, i) => {
+          const asset = new window.Image();
+          asset.src = picture(slides[next], i);
+          await asset.decode();
+        }),
+      );
+      if (request !== sequence.current) return;
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      setSlide({ index: next, previous: reduced ? -1 : index, direction: dir });
+    } catch {
+      if (request !== sequence.current) return;
+      target.current = index;
+      setError("Não foi possível carregar a apresentação. Tente novamente.");
+    } finally {
+      if (request === sequence.current) setBusy(false);
+    }
+  }
+  function step(delta: number) {
+    void select(wrap(target.current + delta), delta);
+  }
+  function keys(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      step(event.key === "ArrowRight" ? 1 : -1);
+    }
+  }
+  useEffect(() => {
+    if (previous < 0) return;
+    const timer = setTimeout(
+      () => setSlide((s) => ({ ...s, previous: -1 })),
+      800,
+    );
+    return () => clearTimeout(timer);
+  }, [previous, index]);
+
   return (
-    <FlowSection aria-label={project.title.join(" ")} style={sectionStyle}>
-      <Reveal>
-        <p className="eyebrow">
-          <span className="eyebrow-index">★</span>
-          <span aria-hidden className="eyebrow-rule" />
-          Em destaque · {project.kind}
-        </p>
-      </Reveal>
-
-      <hr className={ruleClass} />
-
-      <div className="grid items-center gap-8 py-2 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-10 lg:py-4">
-        <Reveal delay={0.08} className="[container-type:inline-size]">
-          <div>
-            <h3 className="drift font-display text-[clamp(2rem,14cqw,4.75rem)] font-bold uppercase leading-[0.9] tracking-tight">
-              {project.title.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
-            </h3>
-
-            <p className="lead mt-6 max-w-[46ch]">{project.description}</p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a
-                href={project.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary group"
-              >
-                Visitar site
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </a>
-              <ul className="flex flex-wrap gap-2">
-                {project.tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="mono rounded-md border border-white/[0.1] bg-white/[0.02] px-2.5 py-1 text-[11px] uppercase tracking-[0.04em] text-2"
-                  >
-                    {tag}
-                  </li>
+    <section
+      ref={section}
+      id="portfolio"
+      className={`wp-section ${styles.portfolio}`}
+      aria-roledescription="carrossel"
+      aria-label="Projetos da WebPulse"
+      style={tint(current)}
+      data-back={direction < 0}
+    >
+      <div className="wp-wrap">
+        <div className={`wp-row ${styles.heading}`}>
+          <Chapter index="02" label="Portfólio">
+            Projetos <em>no ar.</em>
+          </Chapter>
+          <Sculpture pose="work" />
+        </div>
+        <div className={styles.showcase} onKeyDown={keys}>
+          <div
+            className={styles.stage}
+            aria-busy={busy}
+            onTouchStart={(event) => {
+              const t = event.touches[0];
+              gesture.current =
+                event.touches.length === 1
+                  ? { x: t.clientX, y: t.clientY }
+                  : null;
+            }}
+            onTouchEnd={(event) => {
+              if (!gesture.current) return;
+              const t = event.changedTouches[0];
+              const dx = t.clientX - gesture.current.x,
+                dy = t.clientY - gesture.current.y;
+              gesture.current = null;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                step(dx < 0 ? 1 : -1);
+              }
+            }}
+            onTouchCancel={() => {
+              gesture.current = null;
+            }}
+          >
+            {previous >= 0 && (
+              <Presentation key={previous} project={slides[previous]} leaving />
+            )}
+            <Presentation key={index} project={current} leaving={false} />
+            <button
+              className={styles.expand}
+              ref={expandButton}
+              onClick={() => setExpanded(current)}
+              aria-label={`Ampliar telas de ${title(current)}`}
+              aria-haspopup="dialog"
+            >
+              <span>
+                <Maximize2 size={16} />
+              </span>
+            </button>
+          </div>
+          <div className={styles.copy} aria-live="polite" aria-atomic="true">
+            <div key={index} className={styles.information}>
+              <p className={styles.kind}>{current.kind}</p>
+              <h3>{title(current)}</h3>
+              <p className={styles.description}>{current.description}</p>
+              <ul className={styles.tags} aria-label="Tecnologias">
+                {current.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
                 ))}
               </ul>
             </div>
+            <div className={styles.links}>
+              <a
+                className="wp-link"
+                href={current.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visitar site <ArrowUpRight size={18} />
+              </a>
+              {current.featured && (
+                <LiveSitePreview title={title(current)} url={current.url} />
+              )}
+            </div>
           </div>
-        </Reveal>
+          <div className={styles.nav}>
+            <div
+              className={styles.film}
+              role="group"
+              aria-label="Escolher projeto"
+            >
+              {slides.map((project, i) => (
+                <button
+                  key={project.scene}
+                  aria-label={`Mostrar ${title(project)}`}
+                  title={title(project)}
+                  aria-pressed={index === i}
+                  style={tint(project)}
+                  onClick={() => void select(i, i > index ? 1 : -1)}
+                >
+                  <Image
+                    src={picture(project, "thumb")}
+                    alt=""
+                    width={168}
+                    height={104}
+                    unoptimized
+                  />
+                </button>
+              ))}
+            </div>
+            <div className={styles.controls}>
+              <span className={styles.count}>
+                {number(index + 1)} <span>/ {number(slides.length)}</span>
+              </span>
+              <button aria-label="Projeto anterior" onClick={() => step(-1)}>
+                <ArrowLeft size={20} />
+              </button>
+              <button aria-label="Próximo projeto" onClick={() => step(1)}>
+                <ArrowRight size={20} />
+              </button>
+            </div>
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <details className="wp-directory">
+          <summary>
+            Ver todos os projetos ({slides.length}) <Plus />
+          </summary>
+          {slides.map((p, i) => (
+            <div className={styles.entry} key={p.url}>
+              <button
+                type="button"
+                onClick={() => {
+                  void select(i, i > index ? 1 : -1);
+                  expandButton.current?.focus({ preventScroll: true });
+                  section.current?.scrollIntoView();
+                }}
+              >
+                <strong>{title(p)}</strong>
+                <span>{p.description}</span>
+                <small>{p.tags.join(" / ")}</small>
+              </button>
+              <a
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visitar site de ${title(p)}`}
+              >
+                <ArrowUpRight size={20} />
+              </a>
+            </div>
+          ))}
+        </details>
+      </div>
+      {expanded && (
+        <Gallery project={expanded} close={() => setExpanded(null)} />
+      )}
+    </section>
+  );
+}
 
-        <div className="frame-rise">
-          <LiveSitePreview
-            url={project.url}
-            title={project.title.join(" ")}
-            poster={project.poster}
-            presentation={project.presentation}
-            accent={project.accent}
+// View unwarped captures, even on devices that cannot run an embedded website.
+function Gallery({ project, close }: { project: Project; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState(0);
+  const screen = project.screens[selected];
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      className={styles.gallery}
+      ref={dialog}
+      onClose={close}
+      aria-label={`Telas de ${title(project)}`}
+      onClick={(e) => {
+        if (e.target === dialog.current) dialog.current?.close();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          setSelected(
+            (v) =>
+              (v + project.screens.length + (e.key === "ArrowRight" ? 1 : -1)) %
+              project.screens.length,
+          );
+        }
+      }}
+    >
+      <div>
+        <header>
+          <strong>{title(project)}</strong>
+          <button
+            aria-label="Fechar galeria"
+            onClick={() => dialog.current?.close()}
+          >
+            <Plus size={26} className="rotate-45" />
+          </button>
+        </header>
+        <div className={styles.fullScreen} aria-live="polite">
+          <Image
+            key={selected}
+            src={picture(project, selected)}
+            alt={screen.label}
+            width={screen.phone ? 624 : 1560}
+            height={screen.phone ? 1350 : 975}
+            unoptimized
+            loading="eager"
           />
         </div>
-      </div>
-    </FlowSection>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-/**
- * Os demais projetos: lista leve (sem iframe), recolhida por padrão.
- * Abre com grid-template-rows 0fr → 1fr (anima a altura real, sem
- * medir nada em JS) e fica `inert` enquanto fechada — o teclado não
- * entra em links escondidos.
- */
-function MoreProjects({ items }: { items: Project[] }) {
-  const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const listId = useId();
-
-  useEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    if (open) el.removeAttribute("inert");
-    else el.setAttribute("inert", "");
-  }, [open]);
-
-  return (
-    <FlowSection
-      aria-label="Outros projetos"
-      style={sectionStyle}
-      innerClassName="gap-0 py-10 md:gap-0 md:py-12 lg:py-14"
-    >
-      <Reveal>
-        <div className="projects-bar">
-          <div className="min-w-0">
-            <p className="eyebrow">
-              <span className="eyebrow-index">+{pad(items.length)}</span>
-              <span aria-hidden className="eyebrow-rule" />
-              Outros projetos no ar
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="btn-ghost group shrink-0"
-            aria-expanded={open}
-            aria-controls={listId}
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? "Recolher lista" : "Ver todos os projetos"}
-            <Plus
-              className="h-4 w-4 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-aria-expanded:rotate-45"
-              aria-hidden
-            />
-          </button>
-        </div>
-      </Reveal>
-
-      <Reveal delay={0.08}>
-        <ProjectPhones />
-      </Reveal>
-
-      <div ref={panelRef} id={listId} className="projects-panel" data-open={open}>
-        <div className="min-h-0 overflow-hidden">
-          <ol className="projects-list">
-            {items.map((project, i) => (
-              <li key={project.url} style={{ "--i": i, "--c": project.accent } as CSSProperties}>
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="project-row group"
-                >
-                  <span className="mono text-xs text-3">{pad(i + 1)}</span>
-
-                  <span className="flex min-w-0 items-center gap-4">
-                    {project.poster && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={project.poster}
-                        alt=""
-                        width={96}
-                        height={60}
-                        className="project-row-shot"
-                      />
-                    )}
-                    <span className="min-w-0">
-                      <span className="project-row-title">
-                        <span aria-hidden className="project-row-dot" />
-                        {project.title.join(" ")}
-                      </span>
-                      <span className="project-row-kind">{project.kind}</span>
-                    </span>
-                  </span>
-
-                  <span className="project-row-desc">{project.description}</span>
-
-                  <span className="project-row-tags mono">{project.tags.join(" · ")}</span>
-
-                  <span className="project-row-go">
-                    <span className="sr-only">Visitar site de {project.title.join(" ")}</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden />
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ol>
+        <div className={styles.options}>
+          {project.screens.map((s, i) => (
+            <button
+              key={s.label}
+              aria-pressed={selected === i}
+              onClick={() => setSelected(i)}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
       </div>
-    </FlowSection>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-export function Portfolio() {
-  return (
-    <FlowArt id="portfolio" aria-label="Projetos entregues">
-      <Section aria-label="Projetos" className="!pb-0">
-        <SectionHeading
-          index="04"
-          label="Projetos"
-          title="Trabalho no ar."
-          highlight="Abra, navegue, confira."
-          subtitle="Projetos reais, no ar agora. No computador, dá para navegar no site em destaque aqui mesmo."
-        />
-      </Section>
-
-      <FeaturedProject project={featured} />
-      <MoreProjects items={others} />
-
-      <FlowSection aria-label="Seu projeto aqui" style={sectionStyle}>
-        <Reveal>
-          <p className="eyebrow">
-            <span className="eyebrow-index">→</span>
-            <span aria-hidden className="eyebrow-rule" />O próximo
-          </p>
-        </Reveal>
-
-        <hr className={ruleClass} />
-
-        <Reveal delay={0.08}>
-          <div className="grid items-center gap-8 py-6 md:py-10 lg:grid-cols-2">
-            <div className="flex flex-col justify-center">
-              <h3 className="font-display text-[clamp(2.75rem,8vw,6rem)] font-bold uppercase leading-[0.9] tracking-tight">
-                <span className="block">Seu</span>
-                <span className="block text-3">projeto</span>
-                <span className="block">
-                  aqui<span className="text-sky-400">.</span>
-                </span>
-              </h3>
-
-              <p className="lead mt-6 max-w-[46ch]">
-                Me conte sua ideia e eu volto com escopo, prazo e valor por escrito.
-                A primeira conversa não custa nada.
-              </p>
-            </div>
-
-            <figure className="next-3d">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/3d/proximo.webp"
-                alt="Notebook e celular em 3D com a tela em branco, à espera do próximo projeto"
-                width={880}
-                height={720}
-                loading="lazy"
-                decoding="async"
-              />
-            </figure>
-          </div>
-        </Reveal>
-
-        <hr className={ruleClass} />
-
-        <Reveal delay={0.12}>
-          <a
-            href={whatsappLink(
-              "Olá! Vi seu portfólio no site da WebPulse e quero conversar sobre um projeto.",
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-primary group w-fit"
-          >
-            Começar meu projeto
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </a>
-        </Reveal>
-      </FlowSection>
-    </FlowArt>
+    </dialog>
   );
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MOTION — todo o movimento do site (fora do hero, que é GSAP) mora aqui.
+   MOTION — todo o movimento do site (fora da cena WebGL) mora aqui.
 
    Regras da casa:
    1. Só se anima transform / translate / scale / opacity (ou custom

@@ -7,11 +7,12 @@ export const metadata: Metadata = {
   description: "Receba um link para criar uma nova senha da sua área WebPulse.",
 };
 
-export default function RecoverPage({
-  searchParams,
+export default async function RecoverPage({
+  searchParams: query,
 }: {
-  searchParams: { expirado?: string };
+  searchParams: Promise<{ expirado?: string }>;
 }) {
+  const searchParams = await query;
   return (
     <AuthShell
       eyebrow="Recuperar senha"

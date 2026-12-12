@@ -10,11 +10,12 @@ export const metadata: Metadata = {
   description: "Entre na sua área WebPulse para ver perfil, assinaturas e acessos.",
 };
 
-export default function LoginPage({
-  searchParams,
+export default async function LoginPage({
+  searchParams: query,
 }: {
-  searchParams: { next?: string; error?: string };
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
+  const searchParams = await query;
   const nextPath = safeNextPath(searchParams.next, "/conta");
   // Veio de uma compra (loja, checkout ou orçamento em andamento)?
   const buying = ["/loja", "checkout", "resumeQuote"].some((part) =>

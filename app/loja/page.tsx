@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Loja",
+  alternates: { canonical: "/loja" },
   description: "Teste o cardápio digital e a loja virtual da WebPulse antes de assinar. Pagamento pelo Mercado Pago.",
 };
 
@@ -41,7 +42,7 @@ export default async function LojaPage() {
 
   let userEmail: string | null = null;
   if (isSupabaseConfigured()) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

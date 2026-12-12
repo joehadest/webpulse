@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default async function NovaSenhaPage() {
   if (isSupabaseConfigured()) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

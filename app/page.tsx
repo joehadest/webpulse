@@ -1,3 +1,5 @@
+import "./studio.css";
+import localFont from "next/font/local";
 import { Navbar1 } from "@/components/navbar";
 import { Hero } from "@/components/hero";
 import { Stats } from "@/components/stats";
@@ -11,45 +13,39 @@ import { Faq } from "@/components/faq";
 import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
 import { ScrollToTop } from "@/components/scroll-to-top";
-import { CvAnchorFix } from "@/components/cv-anchor-fix";
+import { Suspense } from "react";
 
+const studioFont = localFont({
+  src: "../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
+  display: "swap",
+});
 export default function Home() {
   return (
-    <main id="top" className="bg-background min-h-screen">
+    <main id="top" className={`wp ${studioFont.className}`}>
       <Navbar1 />
       <ScrollToTop />
-      <CvAnchorFix />
-
-      {/* Promessa e chamada principal */}
       <Hero />
-
-      {/* Prova rápida antes de pedir atenção */}
-      <Stats />
-
-      {/* Sistemas prontos para assinar — conversão SaaS */}
-      <Storefront />
-
-      {/* O que eu faço sob medida */}
       <Services />
-
-      {/* Como o projeto acontece — tira o medo de contratar */}
-      <Process />
-
-      {/* Prova de verdade: projetos no ar */}
       <Portfolio />
-
-      {/* Competência técnica */}
+      <Stats />
       <TechStack />
-
-      {/* Só aparece quando houver depoimentos reais */}
+      <Process />
+      <Suspense
+        fallback={
+          <section
+            id="sistemas"
+            className="wp-section"
+            aria-busy="true"
+            aria-label="Carregando sistemas"
+          />
+        }
+      >
+        <Storefront />
+      </Suspense>
       <Testimonials />
-
-      {/* Objeções que travam o fechamento */}
       <Faq />
-
-      {/* Conversão */}
       <Contact />
-
       <Footer />
     </main>
   );

@@ -25,7 +25,7 @@ export async function getActiveProducts(): Promise<ProductWithPlans[]> {
   if (!isSupabaseConfigured()) return FALLBACK_PRODUCTS;
 
   const { createClient } = await import("@/lib/supabase/server");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: products, error } = await supabase
     .from("products")
     .select(`${PUBLIC_PRODUCT_COLUMNS}, plans(*)`)
@@ -53,7 +53,7 @@ export async function getProductBySlug(
   }
 
   const { createClient } = await import("@/lib/supabase/server");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
     .select(`${PUBLIC_PRODUCT_COLUMNS}, plans(*)`)
@@ -107,7 +107,7 @@ export async function getUserSubscriptions(
   if (!isSupabaseConfigured()) return [];
 
   const { createClient } = await import("@/lib/supabase/server");
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("subscriptions")
     .select(`*, plan:plans(*, product:products(${PUBLIC_PRODUCT_COLUMNS}))`)

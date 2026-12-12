@@ -37,7 +37,7 @@ export function isAdminUser(user: AuthUser | null) {
  * revela que o painel existe.
  */
 export async function requireAdmin() {
-  const supabase = createClient();
+  const supabase = await createClient();
   // getUser() consulta o Supabase (não confia no cookie): papel removido
   // deixa de valer na hora.
   const {

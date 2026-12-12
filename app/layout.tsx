@@ -1,19 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Syne } from "next/font/google";
 import localFont from "next/font/local";
 import { siteConfig } from "@/lib/site-config";
 import "./globals.css";
 import "./motion.css";
-import "./hero.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const plusJakarta = localFont({
+  src: "../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
+  weight: "400 800",
   variable: "--font-sans",
   display: "swap",
 });
 
-const syne = Syne({
-  subsets: ["latin"],
+const syne = localFont({
+  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
+  weight: "400 800",
+  preload: false,
   variable: "--font-display",
   display: "swap",
 });
@@ -43,7 +44,7 @@ const mono = localFont({
   fallback: ["ui-monospace", "Consolas", "monospace"],
 });
 
-const title = "WebPulse — Sites e sistemas sob medida";
+const title = "WebPulse — Software sob medida, sites e lojas virtuais";
 const description =
   "Desenvolvimento de sites institucionais, e-commerces e sistemas de gestão sob medida. Design exclusivo, código próprio e prazo fechado antes de começar.";
 
@@ -101,7 +102,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050506",
+  themeColor: "#04070d",
   colorScheme: "dark",
 };
 

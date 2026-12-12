@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/account/avatar";
+import { UserRound } from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
 import { createClient } from "@/lib/supabase/client";
 import { displayName, firstName } from "@/lib/profile";
@@ -13,16 +14,13 @@ type AccountState = {
 };
 
 export function AccountChip({ menu = false }: { menu?: boolean }) {
-  const [account, setAccount] = useState<AccountState | null | undefined>(undefined);
+  const [account, setAccount] = useState<AccountState | null>(null);
 
   useEffect(() => {
     // Sem as variáveis do Supabase (ex.: deploy antes de configurar a
     // Vercel), createClient() lança erro — e um erro aqui, no menu de todas
     // as páginas, derrubava o site inteiro. Mostra só "Entrar".
-    if (!isSupabaseConfigured()) {
-      setAccount(null);
-      return;
-    }
+    if (!isSupabaseConfigured()) return;
 
     const supabase = createClient();
     let active = true;
@@ -56,15 +54,6 @@ export function AccountChip({ menu = false }: { menu?: boolean }) {
     };
   }, []);
 
-  if (account === undefined) {
-    return (
-      <span
-        aria-hidden
-        className={menu ? "block h-8" : "inline-block h-9 w-28 rounded-full bg-white/[0.04]"}
-      />
-    );
-  }
-
   if (!account) {
     return (
       <Link
@@ -72,10 +61,17 @@ export function AccountChip({ menu = false }: { menu?: boolean }) {
         className={
           menu
             ? "block border-b border-white/[0.07] py-5 font-display text-2xl font-semibold text-sky-300"
-            : "rounded-full px-3 py-2 text-sm text-white/70 transition hover:text-white"
+            : "inline-flex items-center justify-center h-10 w-10 rounded-full text-sm text-white/80 transition hover:text-white"
         }
       >
-        Minha conta
+        {menu ? (
+          "Minha conta"
+        ) : (
+          <>
+            <UserRound size={19} aria-hidden />
+            <span className="sr-only">Minha conta</span>
+          </>
+        )}
       </Link>
     );
   }

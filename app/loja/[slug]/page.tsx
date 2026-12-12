@@ -10,24 +10,25 @@ import { MODELOS, descricaoDoProduto } from "@/lib/modelos";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProductBySlug(params.slug);
+  const product = await getProductBySlug((await params).slug);
   if (!product) return { title: "Produto" };
   return {
     title: product.name,
+    alternates: { canonical: `/loja/${product.slug}` },
     description: descricaoDoProduto(product),
   };
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = await getProductBySlug(params.slug);
+  const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
 
   let userEmail: string | null = null;
   if (isSupabaseConfigured()) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

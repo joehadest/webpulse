@@ -1,70 +1,22 @@
 # WebPulse
 
-Projeto Next.js com TypeScript, Tailwind CSS e estrutura compatível com shadcn/ui.
+Site institucional e loja em Next.js 16, React 19, TypeScript e Tailwind. O Supabase gerencia o catálogo e as contas. O Mercado Pago recebe os pagamentos de projetos e assinaturas.
 
-## Loja SaaS (Mercado Pago)
+## Desenvolvimento
 
-Assinaturas online em `/loja`, auth Supabase e painel em `/dashboard`.
+Use Node.js 22.13+ ou 24+ com npm. Instale com `npm ci` e rode `npm run dev` para acessar [localhost:3000](http://localhost:3000). Sem as variáveis do Supabase, a vitrine usa o catálogo local. Para autenticação, painel e pagamentos, consulte [.env.example](.env.example) e [a configuração da loja](docs/SAAS-SETUP.md).
 
-Setup completo: [docs/SAAS-SETUP.md](docs/SAAS-SETUP.md). Variáveis: [.env.example](.env.example). Migration SQL: [supabase/migrations/001_saas.sql](supabase/migrations/001_saas.sql).
+Execute `npm run lint` e `npm run build` antes de publicar. Use `npm start` para testar o build.
 
-## Estrutura do projeto
+## Página inicial
 
-- **Componentes UI:** `components/ui/` — componentes reutilizáveis (ex.: `shape-landing-hero.tsx`)
-- **Utilitários:** `lib/utils.ts` — função `cn()` para classes Tailwind
-- **Estilos globais:** `app/globals.css` — diretivas do Tailwind
+- `app/page.tsx` organiza as seções. Os estilos próprios ficam em `app/studio.css`.
+- `lib/site-config.ts` centraliza links, horários e indicadores. Os projetos vêm de `lib/projects.ts`.
+- `components/pulse-scene.tsx` observa os elementos com `data-pose` e posiciona uma única cena durante a rolagem. As poses de câmera e a separação das camadas ficam em `components/pulse-renderer.ts`. Os shaders e os fios de luz ficam em `components/pulse-material.ts` e `components/pulse-field.ts`.
+- O pôster transparente `public/3d/pulse.webp` vem do primeiro enquadramento da cena. Ele aparece durante o carregamento, com movimento reduzido ou economia de dados, quando o visitante pausa a cena ou se o WebGL 2 estiver indisponível.
 
-### Por que `components/ui`?
+## Reconstruir o modelo
 
-O diretório `components/ui` é o padrão do **shadcn/ui**. Manter esse caminho:
+O arquivo de produção está em `public/3d/pulse.glb`. Para recriá-lo, rode `scripts/pulse-studio.py` no editor de scripts do Blender 5.2 com NumPy e o exportador glTF disponíveis. O script cria outra cena, exporta as malhas para `pulse-master.glb` na pasta temporária e reativa a cena original. A câmera e as luzes ficam no Blender. Na web, o Three.js controla a câmera e os shaders calculam os reflexos.
 
-- Mantém consistência com a CLI do shadcn (`npx shadcn@latest add button`)
-- Facilita adicionar outros componentes do shadcn no futuro
-- Segue a convenção usada na documentação e na comunidade
-
-## Setup inicial (se começar do zero)
-
-1. **Criar projeto Next.js com Tailwind e TypeScript:**
-   ```bash
-   npx create-next-app@latest . --tailwind --typescript --eslint --app
-   ```
-
-2. **Inicializar shadcn/ui (opcional):**
-   ```bash
-   npx shadcn@latest init
-   ```
-   Escolha: Style Default, Base color Neutral, CSS variables Yes. Isso cria `components.json` e pode ajustar `tailwind.config` e `globals.css`.
-
-3. **Instalar dependências do hero:**
-   ```bash
-   npm install framer-motion lucide-react clsx tailwind-merge
-   ```
-
-## Como rodar
-
-```bash
-npm install
-npm run dev
-```
-
-Abre [http://localhost:3000](http://localhost:3000). A página inicial usa o `DemoHeroGeometric` com o hero de shapes.
-
-## Uso do componente
-
-```tsx
-import { HeroGeometric } from "@/components/ui/shape-landing-hero";
-
-<HeroGeometric
-  badge="Sua marca"
-  title1="Seu título"
-  title2="Seu subtítulo"
-/>
-```
-
-## Dependências do shape-landing-hero
-
-- **framer-motion** — animações
-- **lucide-react** — ícone `Circle`
-- **@/lib/utils** — `cn()` para classes condicionais (clsx + tailwind-merge)
-
-O componente não usa imagens externas; apenas gradientes e formas. Ícones já vêm do `lucide-react`.
+Execute `npm run pack:pulse` para soldar vértices, deduplicar e comprimir o GLB com Meshopt. Se o arquivo estiver em outra pasta, use `npm run pack:pulse -- caminho/para/pulse-master.glb`.

@@ -12,6 +12,7 @@ import {
   billingOf,
   formatBRLFromCents,
   freeMaintenanceUntil,
+  maintenanceActive,
   quotePriceText,
 } from "@/lib/quote-engine";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -104,10 +105,11 @@ function clientWhatsapp(raw: string | null | undefined, message: string) {
 type SubRow = Subscription & { plan: (Plan & { product: Pick<Product, "name"> | null }) | null };
 
 export default async function AdminPage({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams: { status?: string; ok?: string; aviso?: string; pedido?: string };
+  searchParams: Promise<{ status?: string; ok?: string; aviso?: string; pedido?: string }>;
 }) {
+  const searchParams = await query;
   const user = await requireAdmin();
   const admin = createServiceClient();
 
@@ -245,7 +247,7 @@ export default async function AdminPage({
                           )}
                           {quote.setup_cents > 0 && quote.setup_paid_at && (
                             <span className="pill pill-muted">
-                              {freeMaintenanceUntil(quote.setup_paid_at).getTime() > Date.now()
+                              {maintenanceActive(freeMaintenanceUntil(quote.setup_paid_at))
                                 ? `Manutenção grátis até ${formatDate(freeMaintenanceUntil(quote.setup_paid_at).toISOString()).slice(0, 8)}`
                                 : "Manutenção avulsa"}
                             </span>

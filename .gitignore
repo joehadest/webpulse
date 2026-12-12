@@ -46,3 +46,4 @@ next-env.d.ts
 
 # Arquivos internos da CLI do Supabase
 supabase/.temp
+.env*

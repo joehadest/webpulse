@@ -38,10 +38,11 @@ function CardHeader({ icon: Icon, title, body }: { icon: typeof UserRound; title
 }
 
 export default async function ContaPage({
-  searchParams,
+  searchParams: query,
 }: {
-  searchParams: { senha?: string };
+  searchParams: Promise<{ senha?: string }>;
 }) {
+  const searchParams = await query;
   if (!isSupabaseConfigured()) {
     return (
       <SiteChrome>
@@ -53,7 +54,7 @@ export default async function ContaPage({
     );
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

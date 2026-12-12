@@ -10,11 +10,12 @@ export const metadata: Metadata = {
   description: "Crie sua área WebPulse com nome, e-mail e senha.",
 };
 
-export default function CadastroPage({
-  searchParams,
+export default async function CadastroPage({
+  searchParams: query,
 }: {
-  searchParams: { next?: string };
+  searchParams: Promise<{ next?: string }>;
 }) {
+  const searchParams = await query;
   const nextPath = safeNextPath(searchParams.next, "/conta");
   // Veio de uma compra (loja, checkout ou orçamento em andamento)?
   const buying = ["/loja", "checkout", "resumeQuote"].some((part) =>

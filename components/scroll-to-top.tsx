@@ -16,7 +16,7 @@ export function ScrollToTop() {
     <button
       type="button"
       data-visible={visible}
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() => window.scrollTo({ top: 0 })}
       className="to-top glass fixed bottom-8 right-6 z-40 items-center justify-center rounded-full p-3 text-white shadow-lg hover:bg-sky-400/10 hover:text-sky-300 md:bottom-10 md:right-8"
       aria-label="Rolar para o início"
       tabIndex={visible ? 0 : -1}

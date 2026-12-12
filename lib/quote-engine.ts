@@ -238,6 +238,10 @@ export function quotePriceText(quote: { setup_cents: number; monthly_cents: numb
   });
 }
 
+export function maintenanceActive(until: Date, now = Date.now()) {
+  return until.getTime() > now;
+}
+
 /** Fim da manutenção grátis (6 meses após o pagamento à vista). */
 export function freeMaintenanceUntil(paidAt: string) {
   const date = new Date(paidAt);

@@ -12,8 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
-import { Section } from "@/components/ui/section";
-import { SectionHeading } from "@/components/ui/section-heading";
+
+import { Chapter, Sculpture } from "../chapter";
 import { ChromeBar, ChatPresence } from "@/components/ui/chrome";
 import { WebPulseLogo } from "@/components/ui/webpulse-logo";
 import { whatsappLink } from "@/lib/site-config";
@@ -81,51 +81,54 @@ export function QuoteFunnel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      // localStorage (não sessionStorage): quem confirma o e-mail pelo link
-      // abre OUTRA aba — o rascunho precisa sobreviver a isso. Vale 24h.
-      const raw = localStorage.getItem(QUOTE_DRAFT_KEY);
-      if (!raw) return;
-      const draft = JSON.parse(raw) as {
-        brief?: BriefAnswers;
-        diagnosis?: DiagnosisAnswers;
-        savedAt?: number;
-      };
-      if (!draft.savedAt || Date.now() - draft.savedAt > 24 * 60 * 60 * 1000) {
-        localStorage.removeItem(QUOTE_DRAFT_KEY);
-        return;
-      }
-      if (draft.diagnosis) {
-        setDiagnosis(draft.diagnosis);
-        setAnswered(
-          Object.fromEntries(
-            DIAGNOSIS_STEPS.map((s) => [s.id, true]),
-          ) as Partial<Record<keyof DiagnosisAnswers, boolean>>,
-        );
-      }
-      if (draft.brief?.name) {
-        const restored: BriefAnswers = {
-          ...draft.brief,
-          billing: draft.brief.billing ?? "monthly",
-          briefing: draft.brief.briefing ?? {},
+    const restore = requestAnimationFrame(() => {
+      try {
+        // localStorage (não sessionStorage): quem confirma o e-mail pelo link
+        // abre OUTRA aba — o rascunho precisa sobreviver a isso. Vale 24h.
+        const raw = localStorage.getItem(QUOTE_DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw) as {
+          brief?: BriefAnswers;
+          diagnosis?: DiagnosisAnswers;
+          savedAt?: number;
         };
-        setBrief(restored);
-        // Rascunho antigo/incompleto volta para o briefing em vez do resumo.
-        const pages = BRIEFING[restored.projectType];
-        const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing ?? {}));
-        if (firstOpen === -1) setPhase("summary");
-        else {
-          setBriefStep(firstOpen + 1);
-          setPhase("brief");
+        if (!draft.savedAt || Date.now() - draft.savedAt > 24 * 60 * 60 * 1000) {
+          localStorage.removeItem(QUOTE_DRAFT_KEY);
+          return;
         }
+        if (draft.diagnosis) {
+          setDiagnosis(draft.diagnosis);
+          setAnswered(
+            Object.fromEntries(
+              DIAGNOSIS_STEPS.map((s) => [s.id, true]),
+            ) as Partial<Record<keyof DiagnosisAnswers, boolean>>,
+          );
+        }
+        if (draft.brief?.name) {
+          const restored: BriefAnswers = {
+            ...draft.brief,
+            billing: draft.brief.billing ?? "monthly",
+            briefing: draft.brief.briefing ?? {},
+          };
+          setBrief(restored);
+          // Rascunho antigo/incompleto volta para o briefing em vez do resumo.
+          const pages = BRIEFING[restored.projectType];
+          const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing ?? {}));
+          if (firstOpen === -1) setPhase("summary");
+          else {
+            setBriefStep(firstOpen + 1);
+            setPhase("brief");
+          }
+        }
+        localStorage.removeItem(QUOTE_DRAFT_KEY);
+        requestAnimationFrame(() => {
+          document.getElementById("contato")?.scrollIntoView();
+        });
+      } catch {
+        /* ignore */
       }
-      localStorage.removeItem(QUOTE_DRAFT_KEY);
-      requestAnimationFrame(() => {
-        document.getElementById("contato")?.scrollIntoView({ behavior: "smooth" });
-      });
-    } catch {
-      /* ignore */
-    }
+    });
+    return () => cancelAnimationFrame(restore);
   }, []);
 
   const diagnosisResult = useMemo(() => {
@@ -148,9 +151,9 @@ export function QuoteFunnel() {
     setDiagnosis((prev) => ({ ...prev, [id]: value }));
     setAnswered((prev) => ({ ...prev, [id]: true }));
     if (diagStep < DIAGNOSIS_STEPS.length - 1) {
-      setTimeout(() => setDiagStep((s) => s + 1), 180);
+      setDiagStep(diagStep + 1);
     } else {
-      setTimeout(() => setPhase("result"), 220);
+      setPhase("result");
     }
   }
 
@@ -224,23 +227,16 @@ export function QuoteFunnel() {
           : 100;
 
   return (
-    <Section id="contato" aria-label="Orçamento">
-      <div className="grid items-center gap-6 md:grid-cols-[1.3fr_0.7fr] md:gap-10">
-        <SectionHeading
-          index="06"
-          align="left"
-          label="Orçamento"
-          title="Quanto custa"
-          highlight="o seu projeto?"
-          subtitle="Responda ao questionário para encontrar o plano, detalhar a ideia e ver o valor. A entrega fica pronta em até 2 semanas após o pagamento."
-        />
-        <Reveal variant="scale" className="quote-art">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/3d/quote-panels.webp" alt="" width={800} height={600} loading="lazy" decoding="async" />
-        </Reveal>
+    <section id="contato" className="wp-section" aria-label="Orçamento">
+      <div className="wp-wrap">
+      <div className="wp-row">
+        <div>
+          <Chapter index="08" label="Contato e orçamento">Quanto custa <em>seu projeto?</em></Chapter>
+          <p className="wp-body">Responda às perguntas para ver o plano e o valor. A entrega leva até duas semanas após o pagamento.</p>
+        </div>
+        <Sculpture pose="quote"/>
       </div>
-
-      <div className="mt-14 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 md:mt-20">
+      <div className="wp-form grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
         <Reveal delay={0.08}>
           <div className="surface overflow-hidden">
             <ChromeBar
@@ -263,7 +259,7 @@ export function QuoteFunnel() {
               />
             </div>
 
-            <div className="p-6 md:p-8">
+            <div className="p-6 md:p-8" aria-live="polite">
               {phase === "diagnosis" && currentDiag && (
                 <div className="space-y-6">
                   <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
@@ -502,7 +498,8 @@ export function QuoteFunnel() {
           />
         </Reveal>
       </div>
-    </Section>
+      </div>
+    </section>
   );
 }
 

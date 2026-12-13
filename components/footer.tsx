@@ -5,6 +5,7 @@ import { useRef, type MouseEvent } from "react";
 import { ArrowRight, ArrowUp, ArrowUpRight, MessageCircle } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { Sculpture } from "./chapter";
+import { WebPulseLogo } from "./ui/webpulse-logo";
 import { LiveStatus } from "@/components/ui/chrome";
 
 import { useBusinessStatus } from "@/lib/business-hours";
@@ -141,7 +142,8 @@ export function Footer() {
         {/* Colunas */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-12 py-16 md:py-20 lg:grid-cols-12 lg:gap-8">
           <Reveal className="col-span-2 lg:col-span-4">
-            <a href="#top" className="text-2xl font-bold tracking-tight">
+            <a href="#top" className="suite-brand" aria-label="WebPulse, início">
+              <WebPulseLogo decorative size={46} />
               WebPulse
             </a>
             <p className="mt-5 max-w-[32ch] text-sm text-2">

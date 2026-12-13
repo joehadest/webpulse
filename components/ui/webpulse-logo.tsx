@@ -5,26 +5,23 @@ interface WebPulseLogoProps {
   className?: string;
   size?: number;
   loading?: "eager" | "lazy";
-  showWordmark?: boolean;
+  decorative?: boolean;
 }
 
 export function WebPulseLogo({
   className,
   loading,
   size = 48,
-  showWordmark = false,
+  decorative = false,
 }: WebPulseLogoProps) {
-  const width = showWordmark ? Math.round(size * 3.2) : size;
-  const height = showWordmark ? Math.round((width * 192) / 1144) : size;
-
   return (
     <Image
-      src={showWordmark ? "/logo/webpulse-wordmark.svg" : "/logo/webpulse-icon.svg"}
-      alt="WebPulse"
+      src="/logo/pulse-titanium.svg"
+      alt={decorative ? "" : "WebPulse"}
       loading={loading}
-      width={width}
-      height={height}
-      className={cn("block h-auto", className)}
+      width={size}
+      height={size}
+      className={cn("pulse-symbol block h-auto", className)}
       unoptimized
     />
   );

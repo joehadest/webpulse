@@ -44,6 +44,7 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
+  applicationName: siteConfig.name,
   title: {
     default: title,
     template: "%s | WebPulse",
@@ -107,6 +108,7 @@ const structuredData = {
   name: siteConfig.name,
   description,
   url: siteConfig.url,
+  logo: new URL("/logo/pulse-512.png", siteConfig.url).href,
   telephone: `+${siteConfig.whatsapp}`,
   areaServed: { "@type": "Country", name: "Brasil" },
   serviceType: [
@@ -132,6 +134,10 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${manrope.variable} ${mono.variable}`}
     >
+      <head>
+        {/* Keep file-based icons and their content hashes, including Apple Touch. */}
+        <link rel="mask-icon" href="/logo/pulse-mask.svg" color="#057da9" />
+      </head>
       <body className="font-sans antialiased bg-background min-h-screen">
         <Atmosphere />
         {children}

@@ -151,7 +151,7 @@ function Store({
     <div className="pb-16">
       <div className="demo-toolbar">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-8">
-          <WebPulseLogo size={36} className="h-9 w-9 shrink-0" />
+          <WebPulseLogo decorative size={36} className="h-9 w-9 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-sm font-bold text-1">Loja WebPulse</span>
           {orders.length > 0 && (
             <button type="button" onClick={() => setPanel("orders")} aria-label="Meus pedidos" className="flex h-11 items-center gap-2 rounded-full border border-[var(--line-strong)] px-3.5 text-[13px] font-semibold text-2 hover:text-white">
@@ -477,7 +477,7 @@ function Admin({
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 pb-16 sm:px-8">
       <div className="flex items-center gap-3">
-        <WebPulseLogo size={36} className="h-9 w-9" />
+        <WebPulseLogo decorative size={36} className="h-9 w-9" />
         <div>
           <h1 className="text-xl font-bold text-1">Painel da Loja WebPulse</h1>
           <p className="text-xs text-3">Visão da equipe com dados de exemplo.</p>

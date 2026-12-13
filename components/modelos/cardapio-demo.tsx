@@ -540,7 +540,7 @@ function Owner({
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 pb-16 sm:px-8">
       <div className="flex items-center gap-3">
-        <WebPulseLogo size={36} className="h-9 w-9" />
+        <WebPulseLogo decorative size={36} className="h-9 w-9" />
         <div>
           <h1 className="text-xl font-bold text-1">Painel da Lanchonete WebPulse</h1>
           <p className="text-xs text-3">Visão da equipe com dados de exemplo.</p>

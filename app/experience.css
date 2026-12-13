@@ -42,7 +42,7 @@
   color: var(--text-1);
   font-size: 25px;
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.055em;
 }
 .suite-brand img {
   width: 46px;
@@ -1121,4 +1121,26 @@
   .store-filters label {
     width: 100%;
   }
+}
+
+/* A small change of pose echoes the hero. No idle animation. */
+@media (prefers-reduced-motion: no-preference) {
+  a > .pulse-symbol {
+    transition: transform 520ms cubic-bezier(.2,.76,.18,1);
+  }
+  a:focus-visible > .pulse-symbol {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  .route-state > .pulse-symbol {
+    animation: pulse-arrival 640ms var(--ease-out) both;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a:hover > .pulse-symbol {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+}
+@keyframes pulse-arrival {
+  from { opacity: .2; transform: translateY(6px) rotate(6deg); }
+  to { opacity: 1; transform: none; }
 }

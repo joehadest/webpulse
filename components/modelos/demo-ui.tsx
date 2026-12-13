@@ -50,7 +50,7 @@ export function DemoShell({
       <header className="suite-bar">
         <div className="shell flex items-center justify-between">
           <Link href="/" className="suite-brand" aria-label="WebPulse, início">
-            <WebPulseLogo size={50} loading="eager" />
+            <WebPulseLogo decorative size={50} loading="eager" />
             WebPulse
           </Link>
           <nav className="demo-tabs" aria-label="Visão da demonstração">

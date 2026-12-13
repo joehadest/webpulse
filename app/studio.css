@@ -16,26 +16,6 @@
   width: min(calc(100% - var(--edge) * 2), var(--wide));
   margin-inline: auto;
 }
-.wp-bar {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 50;
-  transition:
-    background 0.35s,
-    border-color 0.35s;
-  border-bottom: 1px solid transparent;
-}
-.wp-bar[data-scrolled="true"] {
-  background: #04070deb;
-  border-color: #ffffff14;
-  backdrop-filter: blur(18px);
-}
-.wp-bar > .wp-wrap,
-.wp-tools,
-.wp-brand,
-.wp-bar nav,
-.wp-talk,
-.wp-open,
 .wp-link,
 .wp-cta,
 .wp-bottom,
@@ -45,120 +25,6 @@
 .wp-play {
   display: flex;
   align-items: center;
-}
-.wp-bar > .wp-wrap {
-  height: clamp(82px, 7vw, 112px);
-  justify-content: space-between;
-  transition: height 0.35s;
-}
-.wp-bar[data-scrolled="true"] > .wp-wrap {
-  height: 74px;
-}
-.wp-brand {
-  font-size: clamp(23px, 1.86vw, 32px);
-  font-weight: 800;
-  letter-spacing: -0.055em;
-  gap: 7px;
-}
-.wp-brand img {
-  margin-left: -4px;
-  width: 1.92em;
-}
-.wp-bar .wp-wrap nav {
-  gap: clamp(24px, 2.7vw, 46px);
-  font-size: 14px;
-  font-weight: 550;
-  color: #c3c9d5;
-}
-.wp-bar nav > a {
-  position: relative;
-  transition: color 0.25s;
-}
-.wp-bar nav > a:hover,
-.wp-bar nav > a[aria-current] {
-  color: white;
-}
-.wp-bar nav > a:before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 2px);
-  left: -12px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ice);
-  box-shadow: 0 0 8px #27cdff;
-  scale: 0;
-  transition: scale 0.25s;
-}
-.wp-bar nav > a[aria-current]:before,
-.wp-bar nav > a:hover:before {
-  scale: 1;
-}
-.wp-tools {
-  gap: 16px;
-}
-.wp-talk {
-  font-size: 14px;
-  font-weight: 650;
-  border-radius: 60px;
-  gap: 16px;
-  height: 46px;
-  padding: 0 21px;
-  border: 1px solid #ffffff50;
-  background: #ffffff04;
-  transition: 0.28s;
-}
-.wp-talk:hover {
-  border-color: var(--ice);
-  color: var(--ice);
-}
-.wp-open {
-  display: none;
-}
-.wp-skip {
-  position: absolute;
-  top: 0;
-  left: 16px;
-  background: white;
-  color: #000;
-  transform: translateY(-110%);
-  padding: 14px;
-}
-.wp-skip:focus {
-  transform: none;
-}
-.wp-bar dialog {
-  background: #060b14;
-  color: white;
-  margin: 0 0 0 auto;
-  max-height: 100dvh;
-  height: 100%;
-  max-width: 100%;
-  width: 440px;
-  padding: 30px 36px;
-}
-.wp-bar dialog::backdrop {
-  background: #010409cc;
-}
-.wp-bar dialog button {
-  margin-left: auto;
-  display: block;
-  padding: 6px;
-}
-.wp-bar dialog nav {
-  flex-direction: column;
-  align-items: stretch;
-  margin-top: 24px;
-}
-.wp-bar dialog nav > a {
-  padding: 12px 0;
-  border-bottom: 1px solid #ffffff1a;
-  font-size: 22px;
-  letter-spacing: -0.03em;
-}
-html:has(.wp-bar dialog[open]) {
-  overflow: hidden;
 }
 .wp-hero {
   min-height: max(700px, 100svh);
@@ -252,13 +118,11 @@ html:has(.wp-bar dialog[open]) {
   color: var(--ice);
 }
 .wp-cta svg,
-.wp-talk svg,
 .wp-link svg,
 .wp-bottom svg {
   transition: transform 0.35s var(--ease-out);
 }
-.wp-cta:hover svg,
-.wp-talk:hover svg {
+.wp-cta:hover svg {
   transform: translate(2px, -2px);
 }
 .wp-link:hover svg,
@@ -389,15 +253,6 @@ html:has(.wp-bar dialog[open]) {
   }
 }
 @media (max-width: 1000px) {
-  .wp-bar .wp-wrap nav,
-  .wp-account {
-    display: none;
-  }
-  .wp-open {
-    display: flex;
-    padding: 8px;
-    margin-right: -8px;
-  }
   .wp-copy p {
     max-width: 42vw;
   }
@@ -412,23 +267,6 @@ html:has(.wp-bar dialog[open]) {
 @media (max-width: 740px), (max-width: 850px) and (orientation: portrait) {
   .wp {
     --edge: 6vw;
-  }
-  .wp-bar > .wp-wrap,
-  .wp-bar[data-scrolled="true"] > .wp-wrap {
-    height: 70px;
-  }
-  .wp-brand {
-    font-size: 21px;
-    gap: 4px;
-  }
-  .wp-tools {
-    gap: 8px;
-  }
-  .wp-talk {
-    font-size: 12px;
-    gap: 8px;
-    height: 36px;
-    padding: 0 14px;
   }
   .wp-hero {
     min-height: max(760px, 100svh);
@@ -496,12 +334,6 @@ html:has(.wp-bar dialog[open]) {
   }
 }
 @media (max-width: 365px) {
-  .wp-talk {
-    padding: 0 10px;
-  }
-  .wp-talk svg {
-    display: none;
-  }
   .wp-cta,
   .wp-link {
     font-size: 13px;

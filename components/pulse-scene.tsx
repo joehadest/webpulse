@@ -15,6 +15,7 @@ export function PulseScene() {
     const el = canvas.current!,
       stage = el.parentElement!;
     const root = stage.closest<HTMLElement>(".wp")!;
+    const menu = root.querySelector<HTMLDialogElement>("#wp-navigation");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const nav = navigator as Navigator & {
       connection?: { saveData: boolean };
@@ -148,7 +149,8 @@ export function PulseScene() {
       const show = Boolean(studio && !reduced.matches && !dead);
       setActive(show);
       root.classList.toggle("pulse-running", show && !frozen);
-      if (show && !frozen && !document.hidden) {
+      // Keep the last frame under the menu without changing the user's pause setting.
+      if (show && !frozen && !document.hidden && !menu?.open) {
         dirty = true;
         frame = requestAnimationFrame(draw);
       }
@@ -225,6 +227,8 @@ export function PulseScene() {
     function scroll() {
       dirty = true;
     }
+    const menuObserver = new MutationObserver(sync);
+    if (menu) menuObserver.observe(menu, { attributeFilter: ["open"] });
     const idle = window.setTimeout(init, 100);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pointermove", move);
@@ -238,6 +242,7 @@ export function PulseScene() {
       stop();
       observer.disconnect();
       changes.disconnect();
+      menuObserver.disconnect();
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);

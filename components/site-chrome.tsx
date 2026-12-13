@@ -20,7 +20,7 @@ export function SiteChrome({
       <header className="suite-bar">
         <div className="shell flex items-center justify-between">
           <Link href="/" className="suite-brand" aria-label={siteConfig.name}>
-            <WebPulseLogo size={50} loading="eager" />
+            <WebPulseLogo decorative size={50} loading="eager" />
             <span>{siteConfig.name}</span>
           </Link>
 

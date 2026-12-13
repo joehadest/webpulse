@@ -13,7 +13,7 @@ type AccountState = {
   avatarUrl: string | null;
 };
 
-export function AccountChip({ menu = false }: { menu?: boolean }) {
+export function useAccount() {
   const [account, setAccount] = useState<AccountState | null>(null);
 
   useEffect(() => {
@@ -54,6 +54,16 @@ export function AccountChip({ menu = false }: { menu?: boolean }) {
     };
   }, []);
 
+  return account;
+}
+
+export function AccountChip({
+  account,
+  menu = false,
+}: {
+  account: AccountState | null;
+  menu?: boolean;
+}) {
   if (!account) {
     return (
       <Link

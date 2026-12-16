@@ -234,8 +234,9 @@
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: clamp(5px, 0.6vw, 11px);
+  grid-auto-columns: minmax(0, 152px);
+  justify-content: center;
+  gap: clamp(8px, 0.9vw, 14px);
   width: min(100%, max(560px, 94svh));
   justify-self: center;
   overflow-x: auto;
@@ -466,8 +467,8 @@
     width: min(100%, 580px);
   }
   .rail {
-    grid-auto-columns: max(64px, calc((100% - 40px) / 9));
-    gap: 5px;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
   }
   .details {
     width: 100%;

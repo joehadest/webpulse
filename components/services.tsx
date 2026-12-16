@@ -15,14 +15,14 @@ const services = [
     layer: "Óptica · Núcleo Ion",
     description:
       "Venda pelo celular ou computador. Seu cliente escolhe o produto, paga e acompanha o pedido na própria loja.",
-    project: "manto",
+    project: "cheff",
   },
   {
     title: "Sistemas de gestão",
     layer: "Chassi · Arquitetura",
     description:
       "Conecte agendas, pedidos e estoque em um painel que acompanha a rotina da sua equipe.",
-    project: "shellton",
+    project: "kabanas",
   },
 ];
 

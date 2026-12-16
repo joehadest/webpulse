@@ -142,10 +142,10 @@ export const projects: Project[] = [
     title: ["Do’Cheff", "RN"],
     challenge: "Da escolha da pizza ao acompanhamento da entrega.",
     description:
-      "O cardápio separa os pratos por categoria. No celular, o cliente consulta os itens, monta o pedido e acompanha o andamento da compra.",
+      "Cardápio digital com visual renovado em edição natalina. O cliente navega por categoria, monta o pedido pelo celular e acompanha o andamento da compra.",
     tags: ["Next.js", "TypeScript", "MongoDB"],
     url: "https://www.do-cheff-rn.com.br/",
-    accent: "#ff6750",
+    accent: "#e0483a",
     scene: "cheff",
     screens: [
       { label: "Página do restaurante" },
@@ -153,3 +153,10 @@ export const projects: Project[] = [
     ],
   },
 ];
+
+/** Projetos selecionados para a vitrine do portfólio, na ordem de preferência. */
+const portfolioOrder = ["baracho", "rei", "kabanas", "cheff"] as const;
+
+export const portfolioProjects: Project[] = portfolioOrder
+  .map((scene) => projects.find((project) => project.scene === scene))
+  .filter((project): project is Project => Boolean(project));

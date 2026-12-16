@@ -18,12 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { LiveSitePreview } from "./ui/live-site-preview";
-import { projects, type Project } from "@/lib/projects";
+import { portfolioProjects, type Project } from "@/lib/projects";
 import styles from "./portfolio.module.css";
 
-const slides = [...projects].sort(
-  (a, b) => Number(!!b.featured) - Number(!!a.featured),
-);
+const slides = portfolioProjects;
 const title = (project: Project) => project.title.join(" ");
 const picture = (project: Project, index: number) =>
   `/projects/showcase/${project.scene}-${index}.webp`;

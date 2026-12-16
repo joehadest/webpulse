@@ -1,100 +1,68 @@
 import { ArrowUpRight } from "lucide-react";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "./ui/accordion";
-import { Chapter, Sculpture } from "./chapter";
 import { ProjectLink } from "./project-link";
 import { whatsappLink } from "@/lib/site-config";
 
 const services = [
-  [
-    "Sites institucionais",
-    "Mostre o que a empresa faz com fotos de obras, serviços e um caminho direto para pedir orçamento. Cuidamos do domínio e da estrutura para buscas.",
-    "baracho",
-    "Conheça a Baracho Industrial",
-  ],
-  [
-    "Lojas virtuais",
-    "Da escolha do tamanho ao pagamento, projetamos a compra no celular e o painel onde a equipe acompanha os pedidos.",
-    "manto",
-    "Explore a loja Seu Manto",
-  ],
-  [
-    "Sistemas de gestão",
-    "Organizamos as tarefas de cada pessoa. Em uma oficina, o cliente escolhe o serviço e a equipe administra os horários e a fila de veículos.",
-    "shellton",
-    "Veja a agenda da Shellton",
-  ],
-  [
-    "Integrações",
-    "Conectamos as etapas que consomem tempo da equipe, como levar um pedido da mesa ao painel da cozinha e à impressão no caixa.",
-    "kabanas",
-    "Veja o Boteco Kabanas Beer",
-  ],
-  [
-    "Design de interfaces",
-    "Desenhamos a navegação a partir da decisão que o visitante precisa tomar. Em um evento, isso inclui conferir as atrações por dia e encontrar os ingressos.",
-    "pmd",
-    "Veja o Camarote PMD",
-  ],
-  [
-    "Manutenção e evolução",
-    "Podemos corrigir falhas no projeto atual, revisar o carregamento das páginas e planejar novas funções. Envie o link e conte o que precisa mudar.",
-  ],
+  {
+    title: "Sites e landing pages",
+    layer: "Frontplate · Titânio",
+    description:
+      "Apresente seus serviços, mostre trabalhos anteriores e receba pedidos de orçamento direto no WhatsApp.",
+    project: "baracho",
+  },
+  {
+    title: "Lojas virtuais",
+    layer: "Óptica · Núcleo Ion",
+    description:
+      "Venda pelo celular ou computador. Seu cliente escolhe o produto, paga e acompanha o pedido na própria loja.",
+    project: "manto",
+  },
+  {
+    title: "Sistemas de gestão",
+    layer: "Chassi · Arquitetura",
+    description:
+      "Conecte agendas, pedidos e estoque em um painel que acompanha a rotina da sua equipe.",
+    project: "shellton",
+  },
 ];
 
 export function Services() {
   return (
-    <section id="servicos" className="wp-section">
-      <div className="wp-wrap wp-duo">
-        <div className="wp-content">
-          <Chapter label="Serviços">
-            O que você precisa <em>resolver?</em>
-          </Chapter>
-          <Accordion
-            type="single"
-            collapsible
-            defaultValue={services[0][0]}
-            className="wp-list"
-          >
-            {services.map(([title, description, scene, link]) => (
-              <AccordionItem key={title} value={title}>
-                <AccordionTrigger>{title}</AccordionTrigger>
-                <AccordionContent>
-                  <p>{description}</p>
-                  {scene ? (
-                    <ProjectLink scene={scene}>{link}</ProjectLink>
-                  ) : (
-                    <a
-                      className="wp-case-link"
-                      href={whatsappLink(
-                        "Olá! Quero conversar sobre a manutenção do meu projeto.",
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Falar sobre manutenção <ArrowUpRight size={17} />
-                    </a>
-                  )}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-          <a
-            className="wp-link"
-            href={whatsappLink(
-              "Olá! Queria conversar sobre uma ideia diferente.",
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Conversar sobre outra ideia <ArrowUpRight size={17} />
-          </a>
-        </div>
-        <Sculpture pose="services" />
+    <section
+      id="servicos"
+      aria-label="Serviços"
+      className="landing-wrap services"
+    >
+      {services.map(({ title, layer, description, project }, index) => (
+        <article key={title} data-service>
+          <div className="service-copy">
+            <p className="landing-label">
+              Serviços <span>0{index + 1} / 03</span>
+              <em className="layer-tag">{layer}</em>
+            </p>
+            <h2 className="landing-heading">
+              {title}
+              <span>.</span>
+            </h2>
+            <span className="service-meter" aria-hidden />
+            <p className="landing-body">{description}</p>
+            <ProjectLink scene={project}>Ver projeto</ProjectLink>
+          </div>
+        </article>
+      ))}
+      <div className="offer-extra">
+        <p>
+          Também cuidamos do design, das integrações e da manutenção do seu
+          site.
+        </p>
+        <a
+          className="landing-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={whatsappLink("Olá! Quero conversar sobre o meu site atual.")}
+        >
+          Falar sobre meu site <ArrowUpRight size={17} aria-hidden />
+        </a>
       </div>
     </section>
   );

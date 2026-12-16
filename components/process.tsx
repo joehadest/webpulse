@@ -1,47 +1,68 @@
-import { Sculpture } from "./chapter";
-import { Reveal } from "./ui/reveal";
+import { ArrowUpRight } from "lucide-react";
+import { whatsappLink } from "@/lib/site-config";
 
 const steps = [
   [
     "Conversa",
-    "Você mostra como trabalha hoje e onde perde tempo. Na primeira conversa, gratuita, definimos quem vai usar o produto e o que precisa mudar.",
+    "Base traseira",
+    "Você nos mostra como trabalha e o que quer mudar. Juntos, definimos quem vai usar o produto e o que precisa estar na primeira versão.",
   ],
   [
     "Proposta",
-    "Você recebe por escrito as funções previstas, o prazo e o valor. Com esse escopo em mãos, decide se quer seguir.",
+    "Chassi e aletas",
+    "Detalhamos as funções, o preço e o prazo por escrito. Você confere a proposta antes de decidir.",
   ],
   [
-    "Teste",
-    "A cada etapa, enviamos uma prévia por link privado. Você testa no próprio celular ou computador e aponta o que precisa de ajuste.",
+    "Design e desenvolvimento",
+    "Núcleo óptico",
+    "Enviamos uma prévia por link privado. Você testa as telas no seu celular ou computador e pede ajustes durante o desenvolvimento.",
   ],
   [
-    "Entrega",
-    "Publicamos o projeto e mostramos como operá-lo. Você recebe o código-fonte e os acessos, com o domínio registrado no seu nome.",
+    "Publicação",
+    "Face em titânio",
+    "Colocamos o projeto no ar e ensinamos sua equipe a usar o sistema. O código, o domínio e os acessos ficam com você.",
   ],
-];
+] as const;
 
 export function Process() {
   return (
-    <section id="processo" className="wp-section">
-      <div className="wp-wrap wp-handoff">
-        <div className="wp-handoff-intro">
-          <Sculpture pose="process" />
-        </div>
-        <div>
-          <h2 className="wp-kicker">Como trabalhamos</h2>
-          <ol>
-            {steps.map(([title, text], i) => (
-              <Reveal key={title} as="li">
-                <h3>
-                  <span>0{i + 1}</span>
-                  {title}
-                </h3>
-                <p>{text}</p>
-              </Reveal>
-            ))}
-          </ol>
-        </div>
+    <section id="sobre" className="landing-wrap assembly">
+      <div className="assembly-intro">
+        <p className="landing-label">Sobre a WebPulse</p>
+        <h2 className="landing-heading">
+          Da ideia <br />
+          <span>ao lançamento.</span>
+        </h2>
+        <p className="landing-body">
+          Somos um estúdio brasileiro de design e desenvolvimento de software.
+          Na WebPulse, você fala direto com quem desenha as telas e escreve o
+          código.
+        </p>
+        <a
+          className="landing-link"
+          href={whatsappLink("Olá! Quero contar minha ideia para a WebPulse.")}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Conversar com a equipe <ArrowUpRight size={18} aria-hidden />
+        </a>
       </div>
+      <ol id="processo" className="assembly-steps">
+        {steps.map(([title, component, text], i) => (
+          <li data-step key={title}>
+            <span className="step-index" aria-hidden>
+              0{i + 1}
+            </span>
+            <div>
+              <p className="step-part" aria-hidden>
+                {component}
+              </p>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

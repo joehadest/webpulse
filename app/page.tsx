@@ -1,46 +1,69 @@
-import "./studio.css";
-
-import { Navbar1 } from "@/components/navbar";
+import { Suspense } from "react";
+import type { Metadata, Viewport } from "next";
+import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
-import { Stats } from "@/components/stats";
-import { Storefront } from "@/components/storefront";
-import { Services } from "@/components/services";
-import { Process } from "@/components/process";
-import { Portfolio } from "@/components/portfolio";
 import { TechStack } from "@/components/tech-stack";
+import { Services } from "@/components/services";
+import { Portfolio } from "@/components/portfolio";
+import { Process } from "@/components/process";
+import { Storefront } from "@/components/storefront";
 import { Testimonials } from "@/components/testimonials";
 import { Faq } from "@/components/faq";
-import { Contact } from "@/components/contact";
+import { QuoteFunnel } from "@/components/quote/quote-funnel";
 import { Footer } from "@/components/footer";
-import { ScrollToTop } from "@/components/scroll-to-top";
-import { Suspense } from "react";
+import { siteConfig } from "@/lib/site-config";
+import { PulseScene } from "@/components/pulse-scene";
+import "./studio.css";
+import "./scroll-effects.css";
+
+const title = "WebPulse — Sites e sistemas sob medida";
+const description =
+  "Desenvolvimento de sites, lojas virtuais e sistemas de gestão. Veja os projetos da WebPulse e monte seu orçamento online.";
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: siteConfig.name,
+    url: siteConfig.url,
+    title,
+    description,
+  },
+  twitter: { card: "summary_large_image", title, description },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#060911",
+  colorScheme: "dark",
+};
 
 export default function Home() {
   return (
-    <main id="top" className="wp">
-      <Navbar1 />
-      <ScrollToTop />
+    <main id="top" className="landing">
+      <PulseScene />
+      <Navbar />
       <Hero />
       <Services />
       <Portfolio />
-      <Stats />
       <Process />
       <TechStack />
-      <Suspense
-        fallback={
-          <section
-            id="sistemas"
-            className="wp-section"
-            aria-busy="true"
-            aria-label="Carregando sistemas"
-          />
-        }
-      >
-        <Storefront />
-      </Suspense>
+      <section id="sistemas" className="plans landing-section">
+        <Suspense
+          fallback={
+            <div
+              className="plans-placeholder"
+              aria-busy="true"
+              aria-label="Carregando planos"
+            />
+          }
+        >
+          <Storefront />
+        </Suspense>
+      </section>
       <Testimonials />
       <Faq />
-      <Contact />
+      <QuoteFunnel />
       <Footer />
     </main>
   );

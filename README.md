@@ -10,12 +10,12 @@ Execute `npm run lint` e `npm run build` antes de publicar. Use `npm start` para
 
 ## Página inicial
 
-- `app/page.tsx` organiza as seções. Os estilos próprios ficam em `app/studio.css`.
+- `app/page.tsx` organiza as seções. Os estilos próprios ficam em `app/studio.css` e `app/scroll-effects.css`.
 - `lib/site-config.ts` centraliza links, horários e indicadores. Os projetos vêm de `lib/projects.ts`.
-- `components/pulse-scene.tsx` observa os elementos com `data-pose` e posiciona uma única cena durante a rolagem. As poses de câmera e a separação das camadas ficam em `components/pulse-renderer.ts`. Os shaders e os fios de luz ficam em `components/pulse-material.ts` e `components/pulse-field.ts`.
-- O pôster transparente `public/3d/pulse.webp` vem do primeiro enquadramento da cena. Ele aparece durante o carregamento, com movimento reduzido ou economia de dados, quando o visitante pausa a cena ou se o WebGL 2 estiver indisponível.
+- A home mantém uma cena Three.js com o W original. A câmera segue a rolagem nativa em `components/pulse-timeline.ts`. O vídeo em `public/hero/frequencia.mp4` só é carregado após o clique. Veja os [arquivos e instruções de reprodução](docs/ARTE-HOME.md).
+- A seção de orçamento é `components/quote/quote-funnel.tsx`. Mantenha a âncora `/#contato` para os links da loja e a retomada do formulário após o login.
 
-## Reconstruir o modelo
+## Reconstruir o modelo original da marca
 
 O arquivo de produção está em `public/3d/pulse.glb`. Para recriá-lo, rode `scripts/pulse-studio.py` no editor de scripts do Blender 5.2 com NumPy e o exportador glTF disponíveis. O script cria outra cena, exporta as malhas para `pulse-master.glb` na pasta temporária e reativa a cena original. A câmera e as luzes ficam no Blender. Na web, o Three.js controla a câmera e os shaders calculam os reflexos.
 

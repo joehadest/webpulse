@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type MouseEvent,
-} from "react";
-import { useRouter } from "next/navigation";
-import { ArrowUpRight, UserRound } from "lucide-react";
-import { AccountChip, useAccount } from "./account/account-chip";
-import { WebPulseLogo } from "./ui/webpulse-logo";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Menu, X, UserRound } from "lucide-react";
+import Link from "next/link";
+import { useAccount } from "./account/account-chip";
+import { Avatar } from "./account/avatar";
+import { firstName } from "@/lib/profile";
 import { whatsappLink } from "@/lib/site-config";
 import styles from "./navbar.module.css";
 
@@ -19,254 +14,132 @@ const links = [
   ["servicos", "Serviços"],
   ["portfolio", "Projetos"],
   ["sobre", "Sobre"],
-  ["sistemas", "Sistemas"],
-];
-const more = [
-  ["processo", "Como funciona"],
-  ["tecnologia", "Tecnologias"],
+  ["tecnologia", "Tecnologia"],
   ["faq", "Dúvidas"],
-  ["contato", "Orçamento"],
 ];
 const contact = whatsappLink(
   "Olá! Vi o site da WebPulse e quero conversar sobre um projeto.",
 );
 
-function Trace() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 38 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path pathLength="1" d="M1 9h9l3-5 4 10 5-13 4 8h11" />
-    </svg>
-  );
-}
-
-function useSection() {
+export function Navbar() {
+  const account = useAccount();
+  const dialog = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState("hero");
   const [scrolled, setScrolled] = useState(false);
+
   useEffect(() => {
-    const root = document.getElementById("top")!;
-    let frame = 0;
-    let positions: { id: string; top: number }[] = [];
-    function update() {
-      frame = 0;
-      const line = window.scrollY + innerHeight * 0.38;
-      let active = "hero";
-      for (const position of positions) {
-        if (position.top > line) break;
-        active = position.id;
-      }
-      setSection(active);
-      setScrolled(window.scrollY > 24);
+    const ids = [...links.map(([id]) => id), "contato"];
+    function sync() {
+      const current = ids.findLast((id) => {
+        const element = document.getElementById(id);
+        return (
+          element && element.getBoundingClientRect().top <= innerHeight * 0.33
+        );
+      });
+      setSection(current ?? "hero");
+      setScrolled(window.scrollY > 20);
     }
-    function measure() {
-      positions = Array.from(
-        root.querySelectorAll(":scope > section[id]"),
-        (el) => ({
-          id: el.id,
-          top: el.getBoundingClientRect().top + window.scrollY,
-        }),
-      );
-      queue();
-    }
-    function queue() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    measure();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", measure);
+    const resize = new ResizeObserver(sync);
+    resize.observe(document.body);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", measure);
+      resize.disconnect();
+      window.removeEventListener("scroll", sync);
     };
   }, []);
-  return { section, scrolled };
-}
 
-export function Navbar1() {
-  const { section, scrolled } = useSection();
-  const [expanded, setExpanded] = useState(false);
-  const account = useAccount();
-  const menu = useRef<HTMLDialogElement>(null);
-  const next = useRef<string | null>(null);
-  const router = useRouter();
+  const navigation = links.map(([id, label]) => (
+    <a
+      key={id}
+      href={"#" + id}
+      aria-current={id === section ? "location" : undefined}
+    >
+      {label}
+    </a>
+  ));
+  const profile = (
+    <Link
+      href={account ? "/conta" : "/login?next=/conta"}
+      className={styles.profile}
+    >
+      {account ? (
+        <>
+          <Avatar
+            name={account.name}
+            url={account.avatarUrl}
+            className="h-7 w-7 text-xs text-blue-800"
+          />
+          <span>{firstName(account.name)}</span>
+        </>
+      ) : (
+        <>
+          <UserRound size={18} strokeWidth={1.8} aria-hidden />
+          Entrar
+        </>
+      )}
+    </Link>
+  );
 
-  function open() {
-    const dialog = menu.current!;
-    next.current = null;
-    if (!dialog.open) {
-      dialog.toggleAttribute(
-        "data-scrollbar",
-        innerWidth > document.documentElement.clientWidth,
-      );
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      dialog.querySelector("button")?.focus({ preventScroll: true });
-      // Commit the collapsed style before starting the first transition.
-      dialog.getBoundingClientRect();
-    }
-    setExpanded(true);
-  }
-
-  function close(href: string | null = null) {
-    next.current = href;
-    setExpanded(false);
-  }
-
-  useEffect(() => {
-    const dialog = menu.current!;
-    if (expanded || !dialog.open) return;
-    let cancelled = false;
-    // Keep native focus containment until the exit finishes. Reopening
-    // interrupts this transition without closing the new menu.
-    Promise.allSettled(dialog.getAnimations().map((a) => a.finished)).then(
-      () => {
-        if (cancelled || !dialog.open) return;
-        dialog.close();
-        const href = next.current;
-        if (!href) return;
-        if (href.startsWith("#")) {
-          if (location.hash === href)
-            document.getElementById(href.slice(1))?.scrollIntoView();
-          else location.hash = href;
-        } else {
-          router.push(href);
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [expanded, router]);
-
-  function follow(event: MouseEvent<HTMLDialogElement>) {
-    if (
-      event.button ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    const link = (event.target as Element).closest("a");
-    if (!link || link.target || link.origin !== location.origin) return;
-    event.preventDefault();
-    close(link.getAttribute("href"));
-  }
-
-  function item([id, label]: string[], index: number) {
-    return (
-      <a
-        key={id}
-        href={"#" + id}
-        style={{ "--order": index } as CSSProperties}
-        aria-current={id === section ? "location" : undefined}
-      >
-        <Trace />
-        <span>{label}</span>
-      </a>
-    );
-  }
-
-  function row(inside: boolean) {
-    return (
-      <div className={`wp-wrap ${styles.row}`}>
-        <a href="#top" className={styles.brand} aria-label="WebPulse, início">
-          <WebPulseLogo decorative size={50} loading="eager" />
+  return (
+    <header className={styles.bar} data-scrolled={scrolled}>
+      <div className={`landing-wrap ${styles.row}`}>
+        <a href="#top" className="landing-brand" aria-label="WebPulse, início">
           WebPulse
         </a>
-        {!inside && (
-          <nav className={styles.inline} aria-label="Principal">
-            {links.map(item)}
-          </nav>
-        )}
-        <div className={styles.tools}>
-          {!inside && (
-            <div className={styles.account}>
-              <AccountChip account={account} />
-            </div>
-          )}
+        <nav aria-label="Principal" className={styles.links}>
+          {navigation}
+        </nav>
+        <div className={styles.actions}>
+          {profile}
           <a
             className={styles.talk}
             href={contact}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Fale conosco <ArrowUpRight size={17} aria-hidden />
+            Fale conosco <ArrowUpRight size={18} aria-hidden />
           </a>
           <button
-            type="button"
-            className={styles.toggle}
-            aria-label={inside ? "Fechar menu" : "Abrir menu"}
-            aria-haspopup={inside ? undefined : "dialog"}
-            aria-expanded={inside ? undefined : expanded}
-            aria-controls={inside ? undefined : "wp-navigation"}
-            onClick={() => (inside && expanded ? close() : open())}
+            className={styles.open}
+            aria-label="Abrir menu"
+            aria-haspopup="dialog"
+            onClick={() => dialog.current?.showModal()}
           >
-            <span aria-hidden="true" />
+            <Menu size={24} />
           </button>
         </div>
       </div>
-    );
-  }
-
-  return (
-    <header
-      className={styles.bar}
-      data-scrolled={scrolled}
-      data-expanded={expanded}
-    >
-      <a href="#servicos" className={styles.skip}>
-        Pular para o conteúdo
-      </a>
-      {row(false)}
       <dialog
-        id="wp-navigation"
-        className={styles.menu}
-        ref={menu}
-        aria-label="Menu de navegação"
-        onClickCapture={follow}
-        onCancel={(event) => {
-          event.preventDefault();
-          close();
+        ref={dialog}
+        className={styles.sheet}
+        aria-label="Menu"
+        onClick={(event) => {
+          if (
+            event.target === dialog.current ||
+            (event.target as Element).closest("a")
+          )
+            dialog.current?.close();
         }}
       >
-        {row(true)}
-        <div className={`wp-wrap ${styles.directory}`}>
-          <div className={styles.stage} aria-hidden="true">
-            <svg viewBox="0 0 800 600" preserveAspectRatio="none" fill="none">
-              {Array.from({ length: 8 }, (_, i) => (
-                <path
-                  key={i}
-                  d={`M0 ${470 + i * 16} C320 450 500 ${370 - i * 28} 800 ${96 + i * 18}`}
-                />
-              ))}
-            </svg>
-            <div className={styles.art} />
+        <div>
+          <div className={styles.row}>
+            <a className="landing-brand" href="#top">
+              WebPulse
+            </a>
+            <button
+              aria-label="Fechar menu"
+              onClick={() => dialog.current?.close()}
+            >
+              <X />
+            </button>
           </div>
-          <nav className={styles.main} aria-label="Seções">
-            {links.map(item)}
+          <nav aria-label="Seções">
+            {navigation}
+            <a href="#sistemas">Planos por assinatura</a>
+            <a href="#contato">Orçamento</a>
           </nav>
-          <div className={styles.lower}>
-            <nav className={styles.more} aria-label="Mais seções">
-              {more.map(item)}
-            </nav>
-            <div className={styles.profile}>
-              {!account && <UserRound size={18} aria-hidden />}
-              <AccountChip account={account} menu />
-              <ArrowUpRight size={16} aria-hidden />
-            </div>
-          </div>
+          {profile}
         </div>
       </dialog>
     </header>

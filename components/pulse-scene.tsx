@@ -1,273 +1,243 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import type { Pose, createPulse } from "./pulse-renderer";
+import { useEffect, useRef } from "react";
+import { makeTimeline, mix } from "./pulse-timeline";
+import type { createPulse } from "./pulse-renderer";
 
 type Studio = Awaited<ReturnType<typeof createPulse>>;
 
 export function PulseScene() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const toggle = useRef<() => void>(() => {});
-  const [paused, setPaused] = useState(false);
-  const [active, setActive] = useState(false);
+
   useEffect(() => {
-    const el = canvas.current!,
-      stage = el.parentElement!;
-    const root = stage.closest<HTMLElement>(".wp")!;
-    const menu = root.querySelector<HTMLDialogElement>("#wp-navigation");
+    const el = canvas.current;
+    const stage = el?.parentElement;
+    const root = stage?.closest<HTMLElement>(".landing");
+    if (!el || !stage || !root) return;
+
+    const button = root.querySelector<HTMLButtonElement>(".motion-toggle");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const nav = navigator as Navigator & {
       connection?: { saveData: boolean };
       deviceMemory?: number;
     };
     const small =
-      innerWidth < 760 ||
+      innerWidth <= 800 ||
       (nav.deviceMemory ?? 8) <= 4 ||
       navigator.hardwareConcurrency <= 4;
-    let initializing = false;
-    let frozen = false;
+
     let studio: Studio | undefined,
       dead = false,
-      frame = 0,
+      loading = false,
+      paused = false,
+      dialog = false;
+    let frame = 0,
       last = 0,
       clock = 0,
-      start = 0,
-      drag = 0,
-      spin = 0;
-    let tx = 0,
-      ty = 0,
-      x = 0,
+      slow = 0,
+      scale = 1,
+      previousY = -1,
+      velocity = 0,
+      settle = 0;
+    let x = 0,
       y = 0,
-      dragging = false,
-      dirty = true;
-    const handle = root.querySelector<HTMLElement>('[data-pose="hero"]')!;
-    const slots = () =>
-      Array.from(root.querySelectorAll<HTMLElement>("[data-pose]"));
-    let keys: { pose: Pose; center: number; left: number; width: number }[] =
-      [];
-    let canvasSize = 1;
-    function measure() {
-      canvasSize = el.clientWidth || 1;
-      keys = slots()
-        .filter((s) => s.offsetWidth > 0)
-        .map((s) => {
-          const b = s.getBoundingClientRect();
-          return {
-            pose: s.dataset.pose as Pose,
-            center: b.top + scrollY + b.height / 2,
-            left: b.left + b.width / 2,
-            width: b.width,
-          };
-        });
-      dirty = true;
-    }
-    function resize() {
-      measure();
-      studio?.resize();
-    }
-    const observer = new ResizeObserver(measure);
-    // The streamed catalog can replace its placeholder even with an unchanged height.
-    const changes = new MutationObserver(measure);
-    changes.observe(root, { childList: true });
-    slots().forEach((s) => observer.observe(s));
-    observer.observe(root);
-    window.addEventListener("resize", resize);
-    resize();
-    const mix = (a: number, b: number, f: number) => a + (b - a) * f;
-    function draw(now: number) {
-      if (
-        !studio ||
-        !keys.length ||
-        frozen ||
-        dead ||
-        document.hidden ||
-        reduced.matches
-      )
-        return;
-      frame = requestAnimationFrame(draw);
-      if (now - last < (small ? 32 : 21) && !dirty) return;
-      const elapsed = Math.min(0.06, (now - last) / 1000);
-      last = now;
-      clock += elapsed;
-      const focus = scrollY + innerHeight * 0.5;
-      let i = 0;
-      while (i + 1 < keys.length && keys[i + 1].center < focus) i++;
-      const a = keys[i],
-        b = keys[i + 1] ?? a;
-      const progress = Math.min(
-        1,
-        Math.max(0, (focus - a.center) / Math.max(1, b.center - a.center)),
-      );
-      const t = progress * progress * (3 - 2 * progress);
-      // Follow the nearest content slot. Dim while passing behind text.
-      const position =
-        progress < 0.27 ? 0 : progress > 0.73 ? 1 : (progress - 0.27) / 0.46;
-      const continuous =
-        a.pose === "hero" || (a.pose === "studio" && b.pose === "process");
-      // On narrow screens the two slots often have whole paragraphs between
-      // them. Follow the section until its model is out of view.
-      const stacked = innerWidth <= 850;
-      const movement = stacked
-        ? Number(progress >= 0.5)
-        : continuous
-          ? t
-          : position * position * (3 - 2 * position);
-      const center = mix(a.center, b.center, movement) - scrollY;
-      const side = mix(a.width, b.width, movement);
-      const crossing = Math.sin(Math.PI * t);
-      const visibility = stacked
-        ? Math.min(1, Math.abs(progress - 0.5) * 6)
-        : continuous
-          ? 1
-          : 1 - crossing * crossing;
-      // Let the product screens occupy the foreground of the store.
-      const opacity =
-        visibility *
-        mix(a.pose === "shop" ? 0.16 : 1, b.pose === "shop" ? 0.16 : 1, t);
-      const left = mix(a.left, b.left, movement);
-      stage.style.transform = `translate3d(${left}px,${center}px,0) scale(${side / canvasSize})`;
-      stage.style.opacity = String(opacity);
-      if (
-        center + side * 0.5 < 0 ||
-        center - side * 0.5 > innerHeight ||
-        opacity < 0.08
-      ) {
-        dirty = false;
-        return;
-      }
-      dirty = false;
-      const smooth = 1 - Math.exp(-elapsed * 8);
-      x = mix(x, tx, smooth);
-      y = mix(y, ty, smooth);
-      if (!dragging) drag = mix(drag, 0, smooth * 0.48);
-      spin = mix(spin, drag, smooth * 1.55);
-      studio.render(a.pose, b.pose, t, clock, x, y, spin);
-    }
-    function sync() {
-      cancelAnimationFrame(frame);
-      const show = Boolean(studio && !reduced.matches && !dead);
-      setActive(show);
-      root.classList.toggle("pulse-running", show && !frozen);
-      // Keep the last frame under the menu without changing the user's pause setting.
-      if (show && !frozen && !document.hidden && !menu?.open) {
-        dirty = true;
+      px = 0,
+      py = 0;
+    let timeline: ReturnType<typeof makeTimeline> | undefined;
+    let take: ReturnType<ReturnType<typeof makeTimeline>> | undefined;
+
+    const available = () =>
+      !dead && !paused && !reduced.matches && !nav.connection?.saveData;
+
+    function wake() {
+      if (!frame && available() && !dialog && !document.hidden)
         frame = requestAnimationFrame(draw);
+    }
+
+    function measure() {
+      if (dead || !el || !root) return;
+      timeline = makeTimeline(root, el);
+      previousY = -1;
+      wake();
+    }
+
+    function resize() {
+      studio?.resize(scale);
+      measure();
+    }
+
+    function draw(now: number) {
+      frame = 0;
+      if (!available() || dialog || document.hidden || !timeline) return;
+
+      const currentY = scrollY;
+      const moving = currentY !== previousY;
+      const delta = last ? now - last : 16;
+
+      // Run at full refresh rate while scrolling or settling motion blur; ease to ~33fps when idle.
+      if (!moving && settle <= 0 && delta < 30) {
+        wake();
+        return;
       }
-    }
-    function move(e: PointerEvent) {
-      if (dragging) drag = (e.clientX - start) * 0.012;
-      if (e.pointerType === "mouse") {
-        tx = (e.clientX / innerWidth) * 2 - 1;
-        ty = (e.clientY / innerHeight) * 2 - 1;
+
+      const dt = last ? Math.min(0.085, Math.max(0.004, delta * 0.001)) : 0.016;
+
+      if (moving) {
+        const dy = previousY >= 0 ? currentY - previousY : 0;
+        velocity = mix(velocity, dy / dt, 0.55);
+        settle = 0.36;
+        take = timeline(currentY);
+        previousY = currentY;
+        stage!.style.opacity = String(take.intensity);
+      } else {
+        velocity *= Math.exp(-dt * 12);
+        if (Math.abs(velocity) < 6) velocity = 0;
+        settle = Math.max(0, settle - dt);
+        if (!take) {
+          take = timeline(currentY);
+          stage!.style.opacity = String(take.intensity);
+        }
       }
+
+      if (!studio || !take || take.intensity < 0.008) {
+        last = 0;
+        return;
+      }
+
+      if (last && moving && scale > 0.68) {
+        slow = Math.max(0, slow + (delta > 43 ? 1 : -0.5));
+        if (slow >= 9) {
+          scale *= 0.82;
+          studio.resize(scale);
+          slow = 0;
+        }
+      }
+
+      clock += dt;
+      last = now;
+      const ease = 1 - Math.exp(-dt * 6);
+      x = mix(x, px, ease);
+      y = mix(y, py, ease);
+
+      studio.render(take, clock, dt, x, y, velocity);
+      root!.classList.add("pulse-live");
+      wake();
     }
-    function down(e: PointerEvent) {
-      if (!studio || reduced.matches) return;
-      start = e.clientX;
-      dragging = true;
-      handle.setPointerCapture(e.pointerId);
+
+    function move(event: PointerEvent) {
+      if (event.pointerType !== "mouse") return;
+      px = (event.clientX / innerWidth) * 2 - 1;
+      py = (event.clientY / innerHeight) * 2 - 1;
     }
-    function up() {
-      dragging = false;
-    }
-    function stop() {
-      dead = true;
-      cancelAnimationFrame(frame);
+
+    function release() {
+      root?.classList.remove("pulse-live");
       studio?.dispose();
-      root.classList.remove("pulse-running");
-      setActive(false);
+      studio = undefined;
     }
+
     async function init() {
-      if (
-        nav.connection?.saveData ||
-        reduced.matches ||
-        dead ||
-        studio ||
-        initializing
-      )
-        return;
-      initializing = true;
-      const gl = el.getContext("webgl2", {
-        alpha: true,
-        antialias: true,
-        powerPreference: "low-power",
-      });
-      if (!gl) {
-        initializing = false;
-        return;
-      }
+      if (!available() || studio || loading || !el) return;
+      loading = true;
       try {
+        const gl = el.getContext("webgl2", {
+          alpha: true,
+          antialias: false,
+          powerPreference: "default",
+        });
+        if (!gl) return;
         const api = await import("./pulse-renderer");
         if (dead) return;
-        const result = await api.createPulse(el, gl, small);
+        const next = await api.createPulse(el, gl, small);
         if (dead) {
-          result.dispose();
+          next.dispose();
           return;
         }
-        studio = result;
-        studio.resize();
-        measure();
-        sync();
+        studio = next;
+        resize();
       } catch {
-        stop();
+        release();
       } finally {
-        initializing = false;
+        loading = false;
       }
     }
-    toggle.current = () => {
-      frozen = !frozen;
-      setPaused(frozen);
-      sync();
-    };
+
     function preference() {
-      sync();
-      void init();
+      const show = available();
+      if (button) {
+        button.hidden = !!(reduced.matches || nav.connection?.saveData);
+        button.toggleAttribute("data-paused", paused);
+        button.setAttribute(
+          "aria-label",
+          paused ? "Ativar animações" : "Pausar animações",
+        );
+      }
+      root!.toggleAttribute("data-motion", show);
+      if (show) {
+        measure();
+        void init();
+      } else {
+        root!.classList.remove("pulse-live");
+      }
     }
-    function scroll() {
-      dirty = true;
+
+    function pause() {
+      paused = !paused;
+      preference();
     }
-    const menuObserver = new MutationObserver(sync);
-    if (menu) menuObserver.observe(menu, { attributeFilter: ["open"] });
-    const idle = window.setTimeout(init, 100);
-    window.addEventListener("scroll", scroll, { passive: true });
-    window.addEventListener("pointermove", move);
-    handle.addEventListener("pointerdown", down);
-    handle.addEventListener("lostpointercapture", up);
-    el.addEventListener("webglcontextlost", stop);
-    document.addEventListener("visibilitychange", sync);
+
+    function checkDialog() {
+      dialog = Boolean(root?.querySelector("dialog[open]"));
+      last = 0;
+      wake();
+    }
+
+    function lost(event: Event) {
+      event.preventDefault();
+      release();
+    }
+
+    const observer = new ResizeObserver(measure);
+    for (const section of root.querySelectorAll(
+      ":scope > section,footer,[data-screen],.intro-copy",
+    ))
+      observer.observe(section);
+
+    const dialogs = new MutationObserver(checkDialog);
+    dialogs.observe(root, { subtree: true, attributeFilter: ["open"] });
+
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", move, { passive: true });
+    button?.addEventListener("click", pause);
+    document.addEventListener("visibilitychange", checkDialog);
+    el.addEventListener("webglcontextlost", lost);
+    el.addEventListener("webglcontextrestored", init);
     reduced.addEventListener("change", preference);
+
+    preference();
+
     return () => {
-      clearTimeout(idle);
-      stop();
+      dead = true;
+      cancelAnimationFrame(frame);
       observer.disconnect();
-      changes.disconnect();
-      menuObserver.disconnect();
-      window.removeEventListener("scroll", scroll);
+      dialogs.disconnect();
+      release();
+      root.removeAttribute("data-motion");
+      window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerdown", down);
-      handle.removeEventListener("lostpointercapture", up);
-      el.removeEventListener("webglcontextlost", stop);
-      document.removeEventListener("visibilitychange", sync);
+      document.removeEventListener("visibilitychange", checkDialog);
+      button?.removeEventListener("click", pause);
+      el.removeEventListener("webglcontextlost", lost);
+      el.removeEventListener("webglcontextrestored", init);
       reduced.removeEventListener("change", preference);
     };
   }, []);
+
   return (
-    <>
-      <div className="wp-stage" aria-hidden>
-        <canvas ref={canvas} />
-      </div>
-      {active && (
-        <button
-          className="wp-play"
-          type="button"
-          onClick={() => toggle.current()}
-          aria-label={paused ? "Ativar animações 3D" : "Pausar animações 3D"}
-        >
-          {paused ? <Play size={16} /> : <Pause size={16} />}
-        </button>
-      )}
-    </>
+    <div className="pulse-stage" aria-hidden>
+      <canvas ref={canvas} />
+    </div>
   );
 }

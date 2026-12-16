@@ -87,8 +87,9 @@ try:
         layer.select_set(True)
     bpy.context.view_layer.objects.active=layers[0]
     bpy.context.view_layer.update()
-    bpy.ops.export_scene.gltf(filepath=target,use_selection=True,use_active_scene=True,
-        export_apply=True,export_animations=False,export_texcoords=False)
-    print(target,Path(target).stat().st_size, len(layers), "layers")
+    if target:
+        bpy.ops.export_scene.gltf(filepath=target,use_selection=True,use_active_scene=True,
+            export_apply=True,export_animations=False,export_texcoords=False)
+        print(target,Path(target).stat().st_size, len(layers), "layers")
 finally:
     window.scene=original

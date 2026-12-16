@@ -1,5 +1,4 @@
 import { Reveal } from "./ui/reveal";
-import type { Pose } from "./pulse-renderer";
 
 export function Chapter({
   label,
@@ -16,7 +15,7 @@ export function Chapter({
   );
 }
 
-export function Sculpture({ pose }: { pose: Pose }) {
+export function Sculpture({ pose }: { pose: string }) {
   return (
     <div className="wp-art" aria-hidden>
       <div data-pose={pose} />

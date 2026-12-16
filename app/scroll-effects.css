@@ -1,0 +1,273 @@
+/* One fixed stage. Static posters always reserve the same composition. */
+.pulse-stage,
+.intro-poster,
+.outro-art {
+  pointer-events: none;
+}
+.pulse-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  visibility: hidden;
+}
+.pulse-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pulse-live .pulse-stage {
+  visibility: visible;
+}
+.intro-poster,
+.outro-art {
+  background: url("/3d/pulse.webp") center/contain no-repeat;
+}
+.intro-poster {
+  width: min(46vw, 77svh, 810px);
+  aspect-ratio: 1;
+  position: absolute;
+  left: calc(50% + min(23.6vw, 404px));
+  top: 48%;
+  transform: translate(-50%, -50%);
+  background-size: 125%;
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(
+      ellipse 45% 64% at 78% 43%,
+      #13426977,
+      #0a213941 53%,
+      transparent 98%
+    ),
+    linear-gradient(125deg, #090e16, transparent 54%);
+}
+.pulse-live :is(.intro-poster, .outro-art) {
+  background: none;
+}
+.landing:not([data-motion]) .services {
+  background: url(/3d/pulse-engineering.webp) left center/51% auto no-repeat;
+  padding-block: var(--space);
+}
+.landing:not([data-motion]) .services article {
+  min-height: 390px;
+}
+.landing:not([data-motion]) .assembly {
+  background: url(/3d/pulse.webp) right 45%/48% auto no-repeat;
+}
+.landing:not([data-motion]) .tech-feature {
+  background: url(/3d/pulse-engineering.webp) right center/47% auto no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-motion] .scroll-track::after {
+    animation: track 2.6s ease-in-out infinite;
+  }
+  .intro-label .pulse-trace {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: pulse-draw 1.35s var(--ease-out) 0.1s backwards;
+  }
+  .intro-label,
+  .intro-lead,
+  .intro-actions {
+    animation: arrival 0.88s var(--ease-soft) backwards;
+  }
+  .hero-line > span {
+    animation: line-rise 0.96s var(--ease-out) 0.12s backwards;
+  }
+  .hero-line:nth-child(2) > span {
+    animation-delay: 0.22s;
+  }
+  .intro-lead {
+    animation-delay: 0.3s;
+  }
+  .intro-actions {
+    animation-delay: 0.38s;
+  }
+  .landing[data-motion] .intro-copy {
+    translate: 0 calc(var(--leave, 0) * -10vh);
+    scale: calc(1 - var(--leave, 0) * 0.035);
+    opacity: calc(1 - var(--leave, 0));
+    transform-origin: left center;
+  }
+  .landing[data-motion]
+    :is([data-service], .assembly-intro, .tech-feature, #faq, #sistemas)
+    .landing-heading {
+    translate: 0 calc((1 - var(--enter, 1)) * 38px);
+    letter-spacing: calc(-0.058em + (1 - var(--enter, 1)) * 0.025em);
+  }
+  .landing[data-motion] .service-copy {
+    translate: 0 calc((0.5 - var(--travel, 0.5)) * 74px);
+    opacity: calc(0.45 + var(--focus, 1) * 0.55);
+  }
+  .landing[data-motion] .offer-extra {
+    translate: 0 calc(var(--leave, 0) * -28px);
+    opacity: calc(1 - var(--leave, 0));
+  }
+  .landing[data-motion] .offer-extra:focus-within {
+    opacity: 1;
+  }
+  .landing[data-motion] .assembly li {
+    opacity: calc(0.48 + var(--focus, 1) * 0.52);
+  }
+  .landing[data-motion] .assembly li > span {
+    translate: 0 calc((1 - var(--focus, 1)) * 14px);
+  }
+  .landing[data-motion] .assembly li::before {
+    background: color-mix(
+      in srgb,
+      var(--blue) calc(var(--focus, 0) * 100%),
+      #17273b
+    );
+  }
+  .landing[data-motion] .tech-strip li {
+    transition: color 0.3s, transform 0.35s var(--ease-soft);
+  }
+  .landing[data-motion] .tech-strip li:hover {
+    color: var(--blue);
+    transform: translateY(-2px);
+  }
+  .pulse-live #portfolio > .landing-wrap {
+    opacity: var(--reveal, 1);
+  }
+  .pulse-live #portfolio:focus-within > .landing-wrap {
+    opacity: 1;
+  }
+  .landing[data-motion] .landing-signature span {
+    transform: translateY(
+      clamp(0%, (1 - var(--outro, 1)) * 130% + var(--i) * 3% - 22%, 110%)
+    );
+    filter: brightness(calc(0.95 + var(--outro, 1) * 0.14));
+  }
+  @keyframes track {
+    0% {
+      transform: translateY(-110%);
+    }
+    75%,
+    100% {
+      transform: translateY(170%);
+    }
+  }
+  @keyframes pulse-draw {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0.2;
+    }
+  }
+  @keyframes line-rise {
+    from {
+      transform: translateY(108%);
+      opacity: 0.01;
+    }
+  }
+  @keyframes arrival {
+    from {
+      transform: translateY(22px);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 800px) {
+  .intro-poster {
+    position: static;
+    margin: auto;
+    transform: none;
+    width: min(82vw, 40svh, 430px);
+    align-self: center;
+  }
+  .intro::before {
+    background: radial-gradient(
+      ellipse 70% 48% at 57% 66%,
+      #12355370,
+      transparent
+    );
+  }
+  .pulse-live :is(.services, .assembly) {
+    mask-image: linear-gradient(
+      transparent var(--edge, -10svh),
+      #000 calc(var(--edge, -10svh) + 9svh)
+    );
+  }
+  .pulse-live .tech-feature > div {
+    isolation: isolate;
+    position: relative;
+  }
+  .pulse-live .tech-feature > div::before {
+    content: "";
+    position: absolute;
+    inset: -80px calc(-1 * var(--margin)) -180px;
+    z-index: -1;
+    background: linear-gradient(transparent, #060911fa 15% 94%, transparent);
+  }
+  .pulse-live .tech-strip {
+    position: relative;
+  }
+  .pulse-live .service-copy {
+    padding-top: 6svh;
+  }
+  .pulse-live .assembly li {
+    min-height: 46svh;
+  }
+
+  .landing:not([data-motion]) .services {
+    padding-top: 32svh;
+    background-position: center top;
+    background-size: auto 32svh;
+  }
+  .landing:not([data-motion]) .services article {
+    min-height: 0;
+  }
+  .landing:not([data-motion]) .service-copy {
+    min-height: 0;
+  }
+  .landing:not([data-motion]) .assembly,
+  .landing:not([data-motion]) .tech-feature {
+    background-position: center top;
+    background-size: auto 40svh;
+  }
+  .landing:not([data-motion]) .assembly li {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) {
+    scroll-behavior: auto;
+  }
+  .landing *,
+  .landing *::after,
+  .landing *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.landing[data-motion] .intro-bottom {
+  opacity: calc(1 - var(--leave, 0));
+}
+.landing[data-motion] .intro-bottom:focus-within,
+.landing[data-motion] .intro-copy:focus-within {
+  opacity: 1;
+}
+.intro h1,
+.landing-heading {
+  word-spacing: 0.035em;
+}
+@media (min-width: 801px) {
+  .pulse-stage {
+    mask-image: linear-gradient(
+      to right,
+      black 47%,
+      rgb(0 0 0 / calc(1 - var(--guard, 0) * 0.94)) 59%
+    );
+  }
+  .intro-poster {
+    left: calc(50% + min(23.6vw, 404px));
+  }
+  .pulse-live .tech-strip {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(transparent, #060a12f0 20% 80%, transparent);
+  }
+}

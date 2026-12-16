@@ -6,7 +6,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Chapter } from "./chapter";
 import { whatsappLink } from "@/lib/site-config";
 import { ArrowUpRight } from "lucide-react";
 
@@ -61,22 +60,25 @@ const faqs = [
 
 export function Faq() {
   return (
-    <section id="faq" className="wp-section">
-      <div className="wp-wrap wp-duo">
+    <section id="faq" className="landing-section">
+      <div className="landing-wrap landing-split">
         <div>
-          <Chapter label="Perguntas frequentes">Antes de contratar.</Chapter>
+          <p className="landing-label">Dúvidas</p>
+          <h2 className="landing-heading">
+            Perguntas frequentes<span>.</span>
+          </h2>
           <a
-            className="wp-link"
+            className="landing-link"
             href={whatsappLink(
               "Olá! Estou no site da WebPulse e fiquei com uma dúvida.",
             )}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Tirar uma dúvida pelo WhatsApp <ArrowUpRight size={17} />
+            Falar no WhatsApp <ArrowUpRight size={17} />
           </a>
         </div>
-        <Accordion type="single" collapsible className="wp-list">
+        <Accordion type="single" collapsible className="questions">
           {faqs.map((f) => (
             <AccordionItem key={f.question} value={f.question}>
               <AccordionTrigger>{f.question}</AccordionTrigger>

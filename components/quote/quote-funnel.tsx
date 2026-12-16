@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Clock3,
   Loader2,
   MessageCircle,
 } from "lucide-react";
-import { Reveal } from "@/components/ui/reveal";
-
-import { Chapter, Sculpture } from "../chapter";
 import { whatsappLink } from "@/lib/site-config";
 import {
   BRIEFING,
@@ -26,6 +24,8 @@ import {
 import {
   DIAGNOSIS_STEPS,
   DELIVERY_WEEKS,
+  FREE_MAINTENANCE_MONTHS,
+  MAINTENANCE_CENTS,
   QUOTE_DRAFT_KEY,
   composeQuoteWhatsApp,
   diagnose,
@@ -39,6 +39,7 @@ import {
   type ProjectType,
 } from "@/lib/quote-engine";
 import { cn } from "@/lib/utils";
+import styles from "./quote-funnel.module.css";
 
 type Phase = "diagnosis" | "result" | "brief" | "summary";
 
@@ -71,11 +72,26 @@ export function QuoteFunnel() {
   const [phase, setPhase] = useState<Phase>("diagnosis");
   const [diagStep, setDiagStep] = useState(0);
   const [diagnosis, setDiagnosis] = useState<DiagnosisAnswers>(emptyDiagnosis);
-  const [answered, setAnswered] = useState<Partial<Record<keyof DiagnosisAnswers, boolean>>>({});
+  const [answered, setAnswered] = useState<
+    Partial<Record<keyof DiagnosisAnswers, boolean>>
+  >({});
   const [briefStep, setBriefStep] = useState(0);
   const [brief, setBrief] = useState<BriefAnswers>(emptyBrief("landing"));
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const step = `${phase}-${diagStep}-${briefStep}`;
+  const previousStep = useRef(step);
+
+  useEffect(() => {
+    if (previousStep.current === step || !panel.current) return;
+    previousStep.current = step;
+    panel.current.focus({ preventScroll: true });
+    const { top, bottom } = panel.current.getBoundingClientRect();
+    if (top < 72 || bottom > window.innerHeight) {
+      panel.current.scrollIntoView({ block: "start" });
+    }
+  }, [step]);
 
   useEffect(() => {
     const restore = requestAnimationFrame(() => {
@@ -89,7 +105,10 @@ export function QuoteFunnel() {
           diagnosis?: DiagnosisAnswers;
           savedAt?: number;
         };
-        if (!draft.savedAt || Date.now() - draft.savedAt > 24 * 60 * 60 * 1000) {
+        if (
+          !draft.savedAt ||
+          Date.now() - draft.savedAt > 24 * 60 * 60 * 1000
+        ) {
           localStorage.removeItem(QUOTE_DRAFT_KEY);
           return;
         }
@@ -110,7 +129,9 @@ export function QuoteFunnel() {
           setBrief(restored);
           // Rascunho antigo/incompleto volta para o briefing em vez do resumo.
           const pages = BRIEFING[restored.projectType];
-          const firstOpen = pages.findIndex((page) => !pageComplete(page, restored.briefing ?? {}));
+          const firstOpen = pages.findIndex(
+            (page) => !pageComplete(page, restored.briefing ?? {}),
+          );
           if (firstOpen === -1) setPhase("summary");
           else {
             setBriefStep(firstOpen + 1);
@@ -224,264 +245,246 @@ export function QuoteFunnel() {
           : 100;
 
   return (
-    <section id="contato" className="wp-section" aria-label="Orçamento">
-      <div className="wp-wrap">
-      <div className="wp-row">
-        <div>
-          <Chapter label="Contato e orçamento">Monte seu orçamento.</Chapter>
-          <p className="wp-body">Com {DIAGNOSIS_STEPS.length} respostas, indicamos o tipo de projeto e as formas de pagamento. Você decide se quer avançar.</p>
+    <section id="contato" className={styles.section} aria-label="Orçamento">
+      <div className={cn("landing-wrap", styles.layout)}>
+        <div className={styles.intro}>
+          <h2>
+            Monte seu orçamento<span>.</span>
+          </h2>
+          <p>
+            Responda a {DIAGNOSIS_STEPS.length} perguntas para descobrir qual
+            projeto atende ao seu negócio e quanto custa.
+          </p>
         </div>
-        <Sculpture pose="quote"/>
-      </div>
-      <div className="wp-form grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-        <Reveal delay={0.08}>
-          <div className="surface overflow-hidden">
-            <div className="h-1 w-full bg-white/[0.04]">
-              <div
-                className="h-full bg-sky-400/80 transition-[width] duration-500 ease-out"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-
-            <div className="p-6 md:p-8" aria-live="polite">
-              {phase === "diagnosis" && currentDiag && (
-                <div className="space-y-6">
-                  <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
-                    Pergunta {diagStep + 1} de {DIAGNOSIS_STEPS.length}
+        <div
+          ref={panel}
+          tabIndex={-1}
+          className={styles.panel}
+          role="group"
+          aria-label="Simulador de orçamento"
+        >
+          <div className={styles.track} aria-hidden>
+            <div style={{ transform: `scaleX(${progress / 100})` }} />
+          </div>
+          <div className={styles.body} aria-live="polite">
+            {phase === "diagnosis" && currentDiag && (
+              <div>
+                <p className={styles.label}>
+                  Pergunta {diagStep + 1} de {DIAGNOSIS_STEPS.length}
+                </p>
+                <h3 className={styles.question}>{currentDiag.question}</h3>
+                {currentDiag.hint && (
+                  <p className="mt-3 text-[var(--text-3)]">
+                    {currentDiag.hint}
                   </p>
-                  <h3 className="font-display text-2xl font-semibold tracking-tight text-1">
-                    {currentDiag.question}
-                  </h3>
-                  {currentDiag.hint && (
-                    <p className="text-sm text-[var(--text-3)]">{currentDiag.hint}</p>
-                  )}
-                  <div className="wp-choices grid gap-3">
-                    {currentDiag.options.map((opt) => (
-                      <button
-                        key={String(opt.value)}
-                        type="button"
-                        onClick={() => pickDiagnosis(currentDiag.id, opt.value)}
-                        className={cn(
-                          "border-b py-3.5 text-left text-base transition",
-                          diagnosis[currentDiag.id] === opt.value && answered[currentDiag.id]
-                            ? "border-sky-400/40 bg-sky-400/10 text-1"
-                            : "border-[var(--line)] bg-[var(--background)] text-2 hover:border-white/20 hover:text-1",
-                        )}
-                      >
-                        {opt.label}<ArrowRight size={17} aria-hidden/>
-                      </button>
-                    ))}
-                  </div>
-                  {diagStep > 0 && (
+                )}
+                <div className={styles.choices}>
+                  {currentDiag.options.map((opt) => (
                     <button
+                      key={String(opt.value)}
                       type="button"
-                      onClick={() => setDiagStep((s) => s - 1)}
-                      className="inline-flex items-center gap-2 text-sm text-[var(--text-3)] hover:text-white"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      Voltar
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {phase === "result" && diagnosisResult && (
-                <div className="space-y-6">
-                  <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
-                    Resultado
-                  </p>
-                  <h3 className="font-display text-2xl font-semibold tracking-tight text-1">
-                    {diagnosisResult.title}
-                  </h3>
-                  <p className="text-[var(--text-2)] leading-relaxed">
-                    {diagnosisResult.description}
-                  </p>
-
-                  {diagnosisResult.type !== "saas_ready" && (
-                    <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
-                      <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
-                        Você escolhe como pagar
-                      </p>
-                      <p className="mt-2 text-1">
-                        <span className="font-display text-2xl font-bold text-sky-300">
-                          {priceText(priceFor(diagnosisResult.type, "monthly"))}
-                        </span>
-                        <span className="text-[var(--text-3)]"> ou </span>
-                        <span className="font-display text-2xl font-bold">
-                          {priceText(priceFor(diagnosisResult.type, "annual"))}
-                        </span>
-                      </p>
-                      {diagnosisResult.type === "landing" && (
-                        <p className="mt-1.5 text-sm text-2">
-                          À vista inclui 6 meses de manutenção grátis.
-                        </p>
+                      onClick={() => pickDiagnosis(currentDiag.id, opt.value)}
+                      aria-pressed={Boolean(
+                        answered[currentDiag.id] &&
+                        diagnosis[currentDiag.id] === opt.value,
                       )}
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    {diagnosisResult.next === "loja" ? (
-                      <Link href="/loja/gestao-pro" className="btn-primary">
-                        Ver Gestão Pro
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startBrief(
-                            diagnosisResult.type === "system" ? "system" : "landing",
-                          )
-                        }
-                        className="btn-primary"
-                      >
-                        Descrever minha ideia
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhase("diagnosis");
-                        setDiagStep(0);
-                        setAnswered({});
-                        setDiagnosis(emptyDiagnosis);
-                      }}
-                      className="btn-ghost"
                     >
-                      Refazer diagnóstico
+                      {opt.label}
+                      <ArrowRight size={19} aria-hidden />
                     </button>
-                  </div>
-
-                  {diagnosisResult.next === "loja" && (
-                    <button
-                      type="button"
-                      onClick={() => startBrief("system")}
-                      className="text-sm text-sky-300 hover:text-sky-200"
-                    >
-                      Prefiro um sistema sob medida →
-                    </button>
-                  )}
+                  ))}
                 </div>
-              )}
-
-              {phase === "brief" && (
-                <BriefSteps
-                  step={briefStep}
-                  total={briefTotal}
-                  brief={brief}
-                  setBrief={setBrief}
-                  onBack={() => {
-                    if (briefStep === 0) setPhase("result");
-                    else setBriefStep((s) => s - 1);
-                  }}
-                  onNext={() => {
-                    if (briefStep >= briefTotal - 1) setPhase("summary");
-                    else setBriefStep((s) => s + 1);
-                  }}
-                />
-              )}
-
-              {phase === "summary" && pricing && (
-                <div className="space-y-6">
-                  <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
-                    Seu orçamento
-                  </p>
-                  <h3 className="font-display text-2xl font-semibold text-1">
-                    {pricing.label}
-                  </h3>
-                  <PlanPicker
-                    projectType={pricing.projectType}
-                    value={pricing.billing}
-                    onChange={(billing) => setBrief((b) => ({ ...b, billing }))}
-                  />
-                  <p className="text-sm text-[var(--text-2)]">
-                    O pagamento reserva o projeto. A entrega fica pronta em até{" "}
-                    <strong className="text-1">{DELIVERY_WEEKS} semanas</strong> — o
-                    projeto não fica pronto na hora.
-                  </p>
-
-                  <ul className="space-y-2 text-sm text-2">
-                    {[
-                      `${brief.name} · ${brief.whatsapp}`,
-                      `Briefing completo · ${Object.keys(brief.briefing ?? {}).length} respostas`,
-                      (brief.briefing?.business ?? "").slice(0, 120) +
-                        ((brief.briefing?.business ?? "").length > 120 ? "…" : ""),
-                    ].map((line) => (
-                      <li key={line} className="flex gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" />
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {error && (
-                    <p className="rounded-[var(--radius-sm)] border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
-                      {error}
+                {diagStep > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDiagStep((s) => s - 1)}
+                    className="mt-5 inline-flex items-center gap-2 text-sm text-[var(--text-3)] hover:text-white"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Voltar
+                  </button>
+                )}
+              </div>
+            )}
+            {phase === "result" && diagnosisResult && (
+              <div className="space-y-6">
+                <p className={styles.label}>Resultado</p>
+                <h3 className="font-display text-2xl font-semibold tracking-tight text-1">
+                  {diagnosisResult.title}
+                </h3>
+                <p className="text-[var(--text-2)] leading-relaxed">
+                  {diagnosisResult.description}
+                </p>
+                {diagnosisResult.type !== "saas_ready" && (
+                  <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
+                    <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
+                      Você escolhe como pagar
                     </p>
-                  )}
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <p className="mt-2 text-1">
+                      <span className="font-display text-2xl font-bold text-sky-300">
+                        {priceText(priceFor(diagnosisResult.type, "monthly"))}
+                      </span>
+                      <span className="text-[var(--text-3)]"> ou </span>
+                      <span className="font-display text-2xl font-bold">
+                        {priceText(priceFor(diagnosisResult.type, "annual"))}
+                      </span>
+                    </p>
+                  </div>
+                )}
+                <div className={styles.actions}>
+                  {diagnosisResult.next === "loja" ? (
+                    <Link href="/loja/gestao-pro" className="btn-primary">
+                      Ver Gestão Pro
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ) : (
                     <button
                       type="button"
-                      disabled={paying}
-                      onClick={() => void payOnSite()}
-                      className="btn-primary disabled:opacity-60"
+                      onClick={() =>
+                        startBrief(
+                          diagnosisResult.type === "system"
+                            ? "system"
+                            : "landing",
+                        )
+                      }
+                      className="btn-primary"
                     >
-                      {paying ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Redirecionando…
-                        </>
-                      ) : (
-                        <>
-                          Pagar no site
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
+                      Descrever minha ideia
+                      <ArrowRight className="h-4 w-4" />
                     </button>
-                    <a
-                      href={whatsappLink(
-                        composeQuoteWhatsApp({
-                          brief: withLegacyFields(brief),
-                          pricing,
-                          diagnosisTitle: diagnosisResult?.title,
-                        }),
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-ghost"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      Enviar no WhatsApp
-                    </a>
-                  </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
-                      setPhase("brief");
-                      setBriefStep(briefTotal - 1);
+                      setPhase("diagnosis");
+                      setDiagStep(0);
+                      setAnswered({});
+                      setDiagnosis(emptyDiagnosis);
                     }}
-                    className="text-sm text-[var(--text-3)] hover:text-white"
+                    className="btn-ghost"
                   >
-                    ← Ajustar brief
+                    Refazer diagnóstico
                   </button>
                 </div>
-              )}
-            </div>
+                {diagnosisResult.next === "loja" && (
+                  <button
+                    type="button"
+                    onClick={() => startBrief("system")}
+                    className="text-sm text-sky-300 hover:text-sky-200"
+                  >
+                    Prefiro um sistema sob medida →
+                  </button>
+                )}
+              </div>
+            )}
+            {phase === "brief" && (
+              <BriefSteps
+                step={briefStep}
+                total={briefTotal}
+                brief={brief}
+                setBrief={setBrief}
+                onBack={() => {
+                  if (briefStep === 0) setPhase("result");
+                  else setBriefStep((s) => s - 1);
+                }}
+                onNext={() => {
+                  if (briefStep >= briefTotal - 1) setPhase("summary");
+                  else setBriefStep((s) => s + 1);
+                }}
+              />
+            )}
+            {phase === "summary" && pricing && (
+              <div className="space-y-6">
+                <p className={styles.label}>Seu orçamento</p>
+                <h3 className="font-display text-2xl font-semibold text-1">
+                  {pricing.label}
+                </h3>
+                <PlanPicker
+                  projectType={pricing.projectType}
+                  value={pricing.billing}
+                  onChange={(billing) => setBrief((b) => ({ ...b, billing }))}
+                />
+                <p className="text-sm text-[var(--text-2)]">
+                  Entregamos seu projeto em até{" "}
+                  <strong className="text-1">{DELIVERY_WEEKS} semanas</strong>{" "}
+                  após o pagamento.
+                </p>
+                <ul className="space-y-2 text-sm text-2">
+                  {[
+                    `${brief.name} · ${brief.whatsapp}`,
+                    `Briefing completo · ${Object.keys(brief.briefing ?? {}).length} respostas`,
+                    (brief.briefing?.business ?? "").slice(0, 120) +
+                      ((brief.briefing?.business ?? "").length > 120
+                        ? "…"
+                        : ""),
+                  ].map((line) => (
+                    <li key={line} className="flex gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                {error && (
+                  <p className="rounded-[var(--radius-sm)] border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">
+                    {error}
+                  </p>
+                )}
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    disabled={paying}
+                    onClick={() => void payOnSite()}
+                    className="btn-primary disabled:opacity-60"
+                  >
+                    {paying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Redirecionando…
+                      </>
+                    ) : (
+                      <>
+                        Pagar no site
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={whatsappLink(
+                      composeQuoteWhatsApp({
+                        brief: withLegacyFields(brief),
+                        pricing,
+                        diagnosisTitle: diagnosisResult?.title,
+                      }),
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-ghost"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Enviar no WhatsApp
+                  </a>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhase("brief");
+                    setBriefStep(briefTotal - 1);
+                  }}
+                  className="text-sm text-[var(--text-3)] hover:text-white"
+                >
+                  ← Revisar respostas
+                </button>
+              </div>
+            )}
           </div>
-        </Reveal>
-
-        <Reveal delay={0.14}>
-          <QuotePreview
-            phase={phase}
-            diagnosis={diagnosis}
-            answered={answered}
-            brief={brief}
-            pricing={pricing}
-          />
-        </Reveal>
-      </div>
+        </div>
+        <QuotePreview
+          phase={phase}
+          diagnosis={diagnosis}
+          answered={answered}
+          brief={brief}
+          pricing={pricing}
+        />
       </div>
     </section>
   );
@@ -506,14 +509,19 @@ function BriefSteps({
   const briefing = brief.briefing ?? {};
   const canNext = page
     ? pageComplete(page, briefing)
-    : Boolean(brief.name.trim() && brief.whatsapp.replace(/\D/g, "").length >= 10);
+    : Boolean(
+        brief.name.trim() && brief.whatsapp.replace(/\D/g, "").length >= 10,
+      );
 
   const setAnswer = (id: string, value: string) =>
-    setBrief((b) => ({ ...b, briefing: { ...(b.briefing ?? {}), [id]: value } }));
+    setBrief((b) => ({
+      ...b,
+      briefing: { ...(b.briefing ?? {}), [id]: value },
+    }));
 
   return (
     <div className="space-y-6">
-      <p className="mono text-[11px] uppercase tracking-[0.08em] text-sky-300">
+      <p className={styles.label}>
         Briefing · etapa {step + 1} de {total}
       </p>
 
@@ -526,7 +534,9 @@ function BriefSteps({
             <input
               className={fieldClass}
               value={brief.name}
-              onChange={(e) => setBrief((b) => ({ ...b, name: e.target.value }))}
+              onChange={(e) =>
+                setBrief((b) => ({ ...b, name: e.target.value }))
+              }
               placeholder="Nome"
               autoComplete="name"
             />
@@ -535,7 +545,9 @@ function BriefSteps({
             <input
               className={fieldClass}
               value={brief.whatsapp}
-              onChange={(e) => setBrief((b) => ({ ...b, whatsapp: e.target.value }))}
+              onChange={(e) =>
+                setBrief((b) => ({ ...b, whatsapp: e.target.value }))
+              }
               placeholder="(84) 99999-9999"
               autoComplete="tel"
               inputMode="tel"
@@ -546,12 +558,15 @@ function BriefSteps({
               className={fieldClass}
               type="email"
               value={brief.email}
-              onChange={(e) => setBrief((b) => ({ ...b, email: e.target.value }))}
+              onChange={(e) =>
+                setBrief((b) => ({ ...b, email: e.target.value }))
+              }
               placeholder="voce@email.com"
               autoComplete="email"
             />
           </Field>
-          <Field label="Tipo de projeto">
+          <fieldset className="space-y-2">
+            <legend className="text-sm text-2">Tipo de projeto</legend>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -562,7 +577,10 @@ function BriefSteps({
                 <button
                   key={value}
                   type="button"
-                  onClick={() => setBrief((b) => ({ ...b, projectType: value }))}
+                  aria-pressed={brief.projectType === value}
+                  onClick={() =>
+                    setBrief((b) => ({ ...b, projectType: value }))
+                  }
                   className={cn(
                     "rounded-[var(--radius-md)] border px-3 py-2.5 text-sm",
                     brief.projectType === value
@@ -574,17 +592,19 @@ function BriefSteps({
                 </button>
               ))}
             </div>
-          </Field>
+          </fieldset>
           <p className="text-sm leading-relaxed text-3">
-            Nas próximas etapas você descreve a ideia com perguntas prontas. Tudo
-            chega para a gente junto com o pedido — não precisa repetir no WhatsApp.
+            Nas próximas etapas, vamos perguntar sobre sua ideia. Suas respostas
+            acompanham o pedido.
           </p>
         </div>
       )}
 
       {page && (
         <div className="space-y-6">
-          <h3 className="font-display text-xl font-semibold text-1">{page.title}</h3>
+          <h3 className="font-display text-xl font-semibold text-1">
+            {page.title}
+          </h3>
           {page.questions.map((q) => (
             <BriefingField
               key={q.id}
@@ -596,7 +616,7 @@ function BriefSteps({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
           onClick={onBack}
@@ -642,7 +662,10 @@ function BriefingField({
 
   return (
     <div className="space-y-2.5">
-      <label htmlFor={id} className="block text-[0.9375rem] font-medium leading-snug text-1">
+      <label
+        htmlFor={id}
+        className="block text-[0.9375rem] font-medium leading-snug text-1"
+      >
         {q.question}
         {q.required && (
           <span className="ml-1 text-sky-300" aria-hidden>
@@ -653,7 +676,11 @@ function BriefingField({
       {q.hint && <p className="-mt-1 text-sm text-3">{q.hint}</p>}
 
       {q.suggestions && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={`Sugestões: ${q.question}`}>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={`Sugestões: ${q.question}`}
+        >
           {q.suggestions.map((sug) => {
             const on = hasSuggestion(value, sug);
             return (
@@ -664,7 +691,9 @@ function BriefingField({
                 onClick={() => onChange(toggleSuggestion(value, sug))}
                 className={cn("briefing-chip", on && "is-on")}
               >
-                {on && <Check className="h-3 w-3" strokeWidth={3} aria-hidden />}
+                {on && (
+                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+                )}
                 {sug}
               </button>
             );
@@ -723,7 +752,7 @@ function PlanPicker({
       ? {
           id: "annual",
           name: "À vista",
-          note: "6 meses de manutenção grátis. Depois, R$ 120 por manutenção, só quando precisar.",
+          note: `${FREE_MAINTENANCE_MONTHS} meses de manutenção grátis. Depois, ${formatBRLFromCents(MAINTENANCE_CENTS)} por manutenção, só quando precisar.`,
         }
       : {
           id: "annual",
@@ -734,9 +763,14 @@ function PlanPicker({
 
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-3 text-[0.9375rem] font-medium text-1">Escolha como pagar</legend>
+      <legend className="mb-3 text-[0.9375rem] font-medium text-1">
+        Escolha como pagar
+      </legend>
       {options.map((opt) => (
-        <label key={opt.id} className={cn("plan-option", value === opt.id && "is-on")}>
+        <label
+          key={opt.id}
+          className={cn("plan-option", value === opt.id && "is-on")}
+        >
           <input
             type="radio"
             name="billing"
@@ -752,7 +786,9 @@ function PlanPicker({
                 {priceText(priceFor(projectType, opt.id))}
               </span>
             </span>
-            <span className="mt-1 block text-sm leading-relaxed text-2">{opt.note}</span>
+            <span className="mt-1 block text-sm leading-relaxed text-2">
+              {opt.note}
+            </span>
           </span>
         </label>
       ))}
@@ -760,16 +796,20 @@ function PlanPicker({
   );
 }
 
-const answerLabels: Record<keyof DiagnosisAnswers,string> = {
-  needsLogin:"Acesso",
-  needsDatabase:"Armazenamento",
-  needsPayments:"Pagamento online",
-  contentStyle:"Uso principal",
-  preference:"Formato",
+const answerLabels: Record<keyof DiagnosisAnswers, string> = {
+  needsLogin: "Acesso",
+  needsDatabase: "Armazenamento",
+  needsPayments: "Pagamento online",
+  contentStyle: "Uso principal",
+  preference: "Formato",
 };
 
 function QuotePreview({
-  phase, diagnosis, answered, brief, pricing
+  phase,
+  diagnosis,
+  answered,
+  brief,
+  pricing,
 }: {
   phase: Phase;
   diagnosis: DiagnosisAnswers;
@@ -777,34 +817,72 @@ function QuotePreview({
   brief: BriefAnswers;
   pricing: ReturnType<typeof priceFor> | null;
 }) {
-  const hasPlan=phase==="brief"||phase==="summary";
-  const started=Object.values(answered).some(Boolean);
+  const hasPlan = phase === "brief" || phase === "summary";
+  const started = Object.values(answered).some(Boolean);
+
   return (
-    <aside className="wp-summary" aria-label="Resumo do orçamento">
-      <h3>{hasPlan?"Seu projeto":started?"Suas respostas":"Valores por projeto"}</h3>
+    <aside className={styles.summary} aria-label="Resumo do orçamento">
+      <h3 className={styles.label}>
+        {hasPlan
+          ? "Seu projeto"
+          : started
+            ? "Suas respostas"
+            : "Valores por projeto"}
+      </h3>
       {!started ? (
         <dl>
-          {(["landing","system"] as const).map(type=>(
-          <div key={type}>
-            <dt>{type==="landing"?"Site institucional":"Sistema de gestão"}</dt>
-            <dd>{priceText(priceFor(type))}<br/>ou {priceText(priceFor(type,"annual"))}</dd>
-          </div>))}
+          {(["landing", "system"] as const).map((type) => (
+            <div key={type}>
+              <dt>
+                {type === "landing"
+                  ? "Site institucional"
+                  : "Sistema de gestão"}
+              </dt>
+              <dd>
+                <strong>{priceText(priceFor(type))}</strong>
+                <br />
+                ou {priceText(priceFor(type, "annual"))}
+              </dd>
+            </div>
+          ))}
         </dl>
       ) : (
-      <dl>
-        {DIAGNOSIS_STEPS.map(({id,options})=>{
-          const choice=answered[id]&&options.find(o=>o.value===diagnosis[id]);
-          if (!choice) return null;
-          return <div key={id}>
-            <dt>{answerLabels[id]}</dt>
-            <dd>{choice.label}</dd>
-          </div>
-        })}
-        {hasPlan && brief.name && <div><dt>Responsável</dt><dd>{brief.name}</dd></div>}
-        {hasPlan && brief.briefing?.business && <div><dt>Negócio</dt><dd>{brief.briefing.business}</dd></div>}
-      </dl>)}
-      {hasPlan && pricing && <p className="wp-summary-price">{pricing.label}<strong>{priceText(pricing)}</strong></p>}
-      <p className="wp-summary-note">Para projetos sob medida, a entrega acontece em até {DELIVERY_WEEKS} semanas após o pagamento.</p>
+        <dl>
+          {DIAGNOSIS_STEPS.map(({ id, options }) => {
+            const choice =
+              answered[id] && options.find((o) => o.value === diagnosis[id]);
+            if (!choice) return null;
+            return (
+              <div key={id}>
+                <dt>{answerLabels[id]}</dt>
+                <dd>{choice.label}</dd>
+              </div>
+            );
+          })}
+          {hasPlan && brief.name && (
+            <div>
+              <dt>Responsável</dt>
+              <dd>{brief.name}</dd>
+            </div>
+          )}
+          {hasPlan && brief.briefing?.business && (
+            <div>
+              <dt>Negócio</dt>
+              <dd>{brief.briefing.business}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {hasPlan && pricing && (
+        <p className={styles.price}>
+          {pricing.label}
+          <strong>{priceText(pricing)}</strong>
+        </p>
+      )}
+      <p className={styles.deadline}>
+        <Clock3 size={16} aria-hidden />
+        Entrega em até {DELIVERY_WEEKS} semanas após o pagamento.
+      </p>
     </aside>
   );
 }

@@ -11,7 +11,7 @@ export function ProjectLink({
 }) {
   return (
     <a
-      className="wp-case-link"
+      className="landing-link"
       href="#portfolio"
       onClick={(event) => {
         if (

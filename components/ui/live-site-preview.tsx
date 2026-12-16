@@ -42,12 +42,12 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
           dialog.current?.showModal();
         }}
       >
-        <MousePointer2 size={16} /> Navegar na prévia
+        <MousePointer2 size={16} aria-hidden /> Prévia ao vivo
       </button>
       <dialog
         ref={dialog}
         className={styles.gallery}
-        aria-label={title}
+        aria-label={`Prévia de ${title}`}
         onKeyDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
@@ -58,9 +58,9 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
         }}
       >
         <div>
-          <header className={styles.previewBar}>
+          <header>
             <a href={url} target="_blank" rel="noopener noreferrer">
-              {title} <ArrowUpRight size={18} />
+              {title} <ArrowUpRight size={18} aria-hidden />
             </a>
             <div
               className={styles.viewports}
@@ -68,11 +68,11 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
               aria-label="Formato da prévia"
             >
               <button aria-pressed={!phone} onClick={() => setPhone(false)}>
-                <Monitor size={16} />
+                <Monitor size={16} aria-hidden />
                 Computador
               </button>
               <button aria-pressed={phone} onClick={() => setPhone(true)}>
-                <Smartphone size={16} />
+                <Smartphone size={16} aria-hidden />
                 Celular
               </button>
             </div>
@@ -80,14 +80,15 @@ export function LiveSitePreview({ title, url }: PreviewProps) {
               aria-label="Fechar prévia"
               onClick={() => dialog.current?.close()}
             >
-              <X />
+              <X aria-hidden />
             </button>
           </header>
           <div className={styles.liveFrame} data-phone={phone}>
             {mode === "loading" && <p role="status">Carregando prévia…</p>}
             {mode === "failed" && (
               <a href={url} target="_blank" rel="noopener noreferrer">
-                Prévia indisponível. Abrir site <ArrowUpRight size={16} />
+                Prévia indisponível. Abrir site{" "}
+                <ArrowUpRight size={16} aria-hidden />
               </a>
             )}
             {(mode === "loading" || mode === "live") && (

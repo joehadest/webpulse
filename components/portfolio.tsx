@@ -3,318 +3,391 @@
 import Image from "next/image";
 import {
   useEffect,
-  useEffectEvent,
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
 } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
-  Plus,
   Maximize2,
+  X,
 } from "lucide-react";
 import { LiveSitePreview } from "./ui/live-site-preview";
-import { Chapter, Sculpture } from "./chapter";
 import { projects, type Project } from "@/lib/projects";
 import styles from "./portfolio.module.css";
 
 const slides = [...projects].sort(
   (a, b) => Number(!!b.featured) - Number(!!a.featured),
 );
-const wrap = (value: number) => (value + slides.length) % slides.length;
-const number = (value: number) => String(value).padStart(2, "0");
 const title = (project: Project) => project.title.join(" ");
-const picture = (project: Project, index: number | "thumb") =>
+const picture = (project: Project, index: number) =>
   `/projects/showcase/${project.scene}-${index}.webp`;
-const tint = (project: Project) =>
-  ({ "--tone": project.accent }) as CSSProperties;
+const ordinal = (n: number) => String(n).padStart(2, "0");
 
-function Presentation({
-  project,
-  leaving,
-}: {
-  project: Project;
-  leaving: boolean;
-}) {
-  return (
-    <div
-      className={styles.scene}
-      data-scene={project.scene}
-      data-leaving={leaving}
-      style={tint(project)}
-      aria-hidden
-    >
-      <div className={styles.set}>
-        <div className={styles.dressing} />
-        <div className={styles.detail} />
-        {project.screens.map((screen, i) => (
-          <div
-            key={screen.label}
-            className={styles.device}
-            data-device={screen.phone ? "phone" : "desktop"}
-            data-layer={i}
-          >
-            <Image
-              src={picture(project, i)}
-              width={screen.phone ? 624 : 1560}
-              height={screen.phone ? 1350 : 975}
-              alt=""
-              unoptimized
-              draggable={false}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function useSwipe(step: (delta: number) => void) {
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      swiped.current = false;
+      if (!event.isPrimary || event.button !== 0) {
+        start.current = null;
+        return;
+      }
+      start.current = event.clientX;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerCancel() {
+      start.current = null;
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      if (start.current === null) return;
+      const distance = event.clientX - start.current;
+      start.current = null;
+      if (Math.abs(distance) < 40) return;
+      swiped.current = true;
+      step(distance > 0 ? -1 : 1);
+    },
+    onClickCapture(event: MouseEvent<HTMLElement>) {
+      if (swiped.current && event.detail) event.stopPropagation();
+    },
+  };
 }
 
 export function Portfolio() {
-  const [{ index, previous, direction }, setSlide] = useState({
-    index: 0,
-    previous: -1,
-    direction: 1,
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [expanded, setExpanded] = useState<Project | null>(null);
-  const target = useRef(0);
-  const sequence = useRef(0);
-  const expandButton = useRef<HTMLButtonElement>(null);
-  const gesture = useRef<{ x: number; y: number } | null>(null);
-  const section = useRef<HTMLElement>(null);
-  const current = slides[index];
+  const rail = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLButtonElement>(null);
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const touchedView = useRef(0);
+  const project = slides[index];
+  const mobileOnly = project.screens.every((s) => s.phone);
+  const reduced = useReducedMotion();
+  const transition = {
+    duration: reduced ? 0 : 0.54,
+    ease: [0.16, 1, 0.3, 1] as const,
+  };
 
-  // Only decode the requested slides. A later choice always supersedes a slow download.
-  async function select(next: number, dir: number) {
-    const request = ++sequence.current;
-    target.current = next;
-    setError("");
-    if (next === index) {
-      setBusy(false);
-      return;
-    }
-    setBusy(true);
-    try {
-      await Promise.all(
-        slides[next].screens.map(async (_, i) => {
-          const asset = new window.Image();
-          asset.src = picture(slides[next], i);
-          await asset.decode();
-        }),
-      );
-      if (request !== sequence.current) return;
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      setSlide({ index: next, previous: reduced ? -1 : index, direction: dir });
-    } catch {
-      if (request !== sequence.current) return;
-      target.current = index;
-      setError("Não foi possível carregar a apresentação. Tente novamente.");
-    } finally {
-      if (request === sequence.current) setBusy(false);
-    }
+  function selectIndex(next: number, dir?: number) {
+    setIndex((current) => {
+      const resolved = (next + slides.length) % slides.length;
+      if (resolved !== current) {
+        setDirection(dir ?? (resolved > current ? 1 : -1));
+      }
+      return resolved;
+    });
   }
-  const openProject = useEffectEvent((event: Event) => {
-    const next = slides.findIndex(
-      (project) => project.scene === (event as CustomEvent<string>).detail,
-    );
-    if (next >= 0) void select(next, next > index ? 1 : -1);
-  });
-  useEffect(() => {
-    const open = (event: Event) => openProject(event);
-    window.addEventListener("webpulse:project", open);
-    return () => window.removeEventListener("webpulse:project", open);
-  }, []);
+
   function step(delta: number) {
-    void select(wrap(target.current + delta), delta);
+    selectIndex(index + delta, delta >= 0 ? 1 : -1);
   }
-  function keys(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      step(event.key === "ArrowRight" ? 1 : -1);
-    }
-  }
+
+  const swipe = useSwipe(step);
+
   useEffect(() => {
-    if (previous < 0) return;
-    const timer = setTimeout(
-      () => setSlide((s) => ({ ...s, previous: -1 })),
-      800,
-    );
-    return () => clearTimeout(timer);
-  }, [previous, index]);
+    function openProject(event: Event) {
+      const scene = (event as CustomEvent<string>).detail;
+      const match = slides.findIndex((p) => p.scene === scene);
+      if (match >= 0) selectIndex(match, 1);
+    }
+    window.addEventListener("webpulse:project", openProject);
+    return () => window.removeEventListener("webpulse:project", openProject);
+  }, []);
+
+  useEffect(() => {
+    const track = rail.current;
+    if (!track) return;
+    const selected = track.children[index] as HTMLElement | undefined;
+    if (!selected) return;
+    track.scrollTo({
+      left:
+        selected.offsetLeft - (track.clientWidth - selected.offsetWidth) / 2,
+      behavior: reduced ? "instant" : "smooth",
+    });
+  }, [index, reduced]);
+
+  function onStagePointerMove(event: PointerEvent<HTMLButtonElement>) {
+    if (reduced || event.pointerType !== "mouse") return;
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+    el.style.setProperty("--rx", `${(-ny * 2.4).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${(nx * 3.1).toFixed(2)}deg`);
+    el.style.setProperty("--px", `${(nx * -8).toFixed(2)}px`);
+    el.style.setProperty("--py", `${(ny * -6).toFixed(2)}px`);
+    el.style.setProperty("--gx", `${(50 + nx * 38).toFixed(1)}%`);
+    el.style.setProperty("--gy", `${(50 + ny * 38).toFixed(1)}%`);
+  }
+
+  function resetStagePointer() {
+    const el = stageRef.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+    el.style.setProperty("--px", "0px");
+    el.style.setProperty("--py", "0px");
+    el.style.setProperty("--gx", "50%");
+    el.style.setProperty("--gy", "18%");
+  }
 
   return (
     <section
-      ref={section}
       id="portfolio"
-      className={`wp-section ${styles.portfolio}`}
+      className={`landing-section ${styles.portfolio}`}
+      aria-labelledby="work-title"
       aria-roledescription="carrossel"
-      aria-label="Projetos da WebPulse"
-      style={tint(current)}
-      data-back={direction < 0}
     >
-      <div className="wp-wrap">
-        <div className={`wp-row ${styles.heading}`}>
-          <Chapter label="Portfólio">Projetos em uso.</Chapter>
-          <Sculpture pose="work" />
-        </div>
-        <div className={styles.showcase} onKeyDown={keys}>
-          <div
-            className={styles.stage}
-            aria-busy={busy}
-            onTouchStart={(event) => {
-              const t = event.touches[0];
-              gesture.current =
-                event.touches.length === 1
-                  ? { x: t.clientX, y: t.clientY }
-                  : null;
-            }}
-            onTouchEnd={(event) => {
-              if (!gesture.current) return;
-              const t = event.changedTouches[0];
-              const dx = t.clientX - gesture.current.x,
-                dy = t.clientY - gesture.current.y;
-              gesture.current = null;
-              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                step(dx < 0 ? 1 : -1);
-              }
-            }}
-            onTouchCancel={() => {
-              gesture.current = null;
-            }}
-          >
-            {previous >= 0 && (
-              <Presentation key={previous} project={slides[previous]} leaving />
-            )}
-            <Presentation key={index} project={current} leaving={false} />
-            <button
-              className={styles.expand}
-              ref={expandButton}
-              onClick={() => setExpanded(current)}
-              aria-label={`Ampliar telas de ${title(current)}`}
-              aria-haspopup="dialog"
-            >
-              <span>
-                <Maximize2 size={16} />
-              </span>
+      <div
+        className="landing-wrap"
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
+          const delta =
+            event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+          if (!delta) return;
+          event.preventDefault();
+          step(delta);
+          if (rail.current?.contains(event.target as Node)) {
+            const next = (index + delta + slides.length) % slides.length;
+            (rail.current.children[next] as HTMLElement).focus({
+              preventScroll: true,
+            });
+          }
+        }}
+      >
+        <div className={styles.heading}>
+          <div>
+            <p className="landing-label">Portfólio</p>
+            <h2 id="work-title" className="landing-heading">
+              Projetos no ar<span>.</span>
+            </h2>
+          </div>
+          <div className={styles.controls}>
+            <span aria-hidden>
+              <b>{ordinal(index + 1)}</b> / {ordinal(slides.length)}
+            </span>
+            <button aria-label="Projeto anterior" onClick={() => step(-1)}>
+              <ArrowLeft aria-hidden />
+            </button>
+            <button aria-label="Próximo projeto" onClick={() => step(1)}>
+              <ArrowRight aria-hidden />
             </button>
           </div>
-          <div className={styles.copy} aria-live="polite" aria-atomic="true">
-            <div key={index} className={styles.information}>
-              <p className={styles.kind}>{current.kind}</p>
-              <h3>{title(current)}</h3>
-              <p className={styles.challenge}>{current.challenge}</p>
-              <p className={styles.description}>{current.description}</p>
-              <ul className={styles.tags} aria-label="Tecnologias">
-                {current.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
-            </div>
-            <div className={styles.links}>
-              <a
-                className="wp-link"
-                href={current.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Visitar site <ArrowUpRight size={18} />
-              </a>
-              {current.featured && (
-                <LiveSitePreview title={title(current)} url={current.url} />
-              )}
-              <a className={styles.quoteLink} href="#contato">
-                Orçamento <ArrowUpRight size={16} />
-              </a>
-            </div>
-          </div>
-          <div className={styles.nav}>
-            <div
-              className={styles.film}
-              role="group"
-              aria-label="Escolher projeto"
-            >
-              {slides.map((project, i) => (
-                <button
-                  key={project.scene}
-                  aria-label={`Mostrar ${title(project)}`}
-                  title={title(project)}
-                  aria-pressed={index === i}
-                  style={tint(project)}
-                  onClick={() => void select(i, i > index ? 1 : -1)}
-                >
-                  <Image
-                    src={picture(project, "thumb")}
-                    alt=""
-                    width={168}
-                    height={104}
-                    unoptimized
-                  />
-                </button>
-              ))}
-            </div>
-            <div className={styles.controls}>
-              <span className={styles.count}>
-                {number(index + 1)} <span>/ {number(slides.length)}</span>
-              </span>
-              <button aria-label="Projeto anterior" onClick={() => step(-1)}>
-                <ArrowLeft size={20} />
-              </button>
-              <button aria-label="Próximo projeto" onClick={() => step(1)}>
-                <ArrowRight size={20} />
-              </button>
-            </div>
-          </div>
-          {error && <p role="alert">{error}</p>}
         </div>
-        <details className="wp-directory">
-          <summary>
-            Ver todos os projetos ({slides.length}) <Plus />
-          </summary>
-          {slides.map((p, i) => (
-            <div className={styles.entry} key={p.url}>
-              <button
-                type="button"
-                onClick={() => {
-                  void select(i, i > index ? 1 : -1);
-                  expandButton.current?.focus({ preventScroll: true });
-                  section.current?.scrollIntoView();
+        <article className={styles.showcase}>
+          <button
+            ref={stageRef}
+            className={styles.stage}
+            style={{ "--tone": project.accent } as CSSProperties}
+            aria-label={`Ampliar telas de ${title(project)}`}
+            onPointerMove={onStagePointerMove}
+            onPointerLeave={resetStagePointer}
+            onPointerDownCapture={(event) => {
+              const view = (event.target as Element).closest<HTMLElement>(
+                "[data-view]",
+              );
+              const selected = Number(view?.dataset.view ?? 0);
+              touchedView.current = project.screens[selected] ? selected : 0;
+            }}
+            onClick={(event) =>
+              setExpanded(event.detail ? touchedView.current : 0)
+            }
+            aria-haspopup="dialog"
+            {...swipe}
+          >
+            {/* The camera reads this edge even while the screens change. */}
+            <span
+              className={styles.desktop}
+              data-screen
+              data-hidden={mobileOnly}
+            >
+              <span className={styles.panel}>
+                <AnimatePresence initial={false} custom={direction}>
+                  {!mobileOnly && (
+                    <motion.span
+                      className={styles.surface}
+                      key={project.scene}
+                      initial={{
+                        opacity: 0,
+                        scale: reduced ? 1 : 1.08,
+                        x: reduced ? 0 : `${direction * 5}%`,
+                      }}
+                      animate={{ opacity: 1, scale: 1, x: 0 }}
+                      exit={{
+                        opacity: 0,
+                        scale: reduced ? 1 : 0.97,
+                        x: reduced ? 0 : `${direction * -4}%`,
+                        transition: { duration: reduced ? 0 : 0.24 },
+                      }}
+                      transition={transition}
+                    >
+                      <Image
+                        src={picture(project, 0)}
+                        width={1560}
+                        height={975}
+                        alt=""
+                        unoptimized
+                        draggable={false}
+                      />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </span>
+            </span>
+            <AnimatePresence initial={false} custom={direction}>
+              <motion.span
+                className={styles.phones}
+                data-trio={mobileOnly}
+                key={project.scene}
+                initial={{
+                  opacity: 0,
+                  y: reduced ? 0 : "14%",
+                  x: reduced ? 0 : `${direction * 7}%`,
                 }}
+                animate={{ opacity: 1, y: 0, x: 0 }}
+                exit={{
+                  opacity: 0,
+                  y: reduced ? 0 : "-5%",
+                  x: reduced ? 0 : `${direction * -5}%`,
+                  transition: { duration: reduced ? 0 : 0.2 },
+                }}
+                transition={{ ...transition, delay: reduced ? 0 : 0.04 }}
               >
-                <strong>{title(p)}</strong>
-                <span>{p.description}</span>
-                <small>{p.tags.join(" / ")}</small>
+                {project.screens.map(
+                  (screen, i) =>
+                    screen.phone && (
+                      <span
+                        key={screen.label}
+                        className={styles.phone}
+                        data-view={i}
+                      >
+                        <Image
+                          src={picture(project, i)}
+                          width={624}
+                          height={1350}
+                          alt=""
+                          unoptimized
+                          draggable={false}
+                        />
+                      </span>
+                    ),
+                )}
+              </motion.span>
+            </AnimatePresence>
+            <span className={styles.expand}>
+              <Maximize2 size={17} aria-hidden />
+            </span>
+          </button>
+          <div className={styles.details}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={project.scene}
+                initial={reduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  reduced
+                    ? undefined
+                    : { opacity: 0, y: -8, transition: { duration: 0.16 } }
+                }
+                transition={{ duration: reduced ? 0 : 0.36, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div aria-live="polite" aria-atomic="true">
+                  <p className={styles.kind}>{project.kind}</p>
+                  <h3>
+                    <span>{title(project)}</span>
+                    <span className="sr-only">
+                      , projeto {index + 1} de {slides.length}
+                    </span>
+                  </h3>
+                </div>
+                <p className={styles.description}>{project.description}</p>
+                <ul className={styles.tags} aria-label="Tecnologias">
+                  {project.tags.map((tag) => (
+                    <li key={tag}>{tag}</li>
+                  ))}
+                </ul>
+                <div className={styles.actions}>
+                  <a
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Visitar site de ${title(project)}`}
+                  >
+                    Visitar site <ArrowUpRight size={18} aria-hidden />
+                  </a>
+                  {project.featured && (
+                    <LiveSitePreview
+                      title={title(project)}
+                      url={project.url}
+                    />
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <div
+            className={styles.rail}
+            ref={rail}
+            role="group"
+            aria-label="Escolher projeto"
+          >
+            {slides.map((p, i) => (
+              <button
+                key={p.scene}
+                aria-label={title(p)}
+                title={title(p)}
+                aria-pressed={index === i}
+                tabIndex={index === i ? 0 : -1}
+                onClick={() => selectIndex(i)}
+              >
+                <Image
+                  src={`/projects/showcase/${p.scene}-thumb.webp`}
+                  width={168}
+                  height={104}
+                  alt=""
+                  unoptimized
+                  draggable={false}
+                />
               </button>
-              <a
-                href={p.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Visitar site de ${title(p)}`}
-              >
-                <ArrowUpRight size={20} />
-              </a>
-            </div>
-          ))}
-        </details>
+            ))}
+          </div>
+        </article>
       </div>
-      {expanded && (
-        <Gallery project={expanded} close={() => setExpanded(null)} />
+      {expanded !== null && (
+        <Gallery
+          project={project}
+          initial={expanded}
+          close={() => setExpanded(null)}
+        />
       )}
     </section>
   );
 }
 
-// View unwarped captures, even on devices that cannot run an embedded website.
-function Gallery({ project, close }: { project: Project; close: () => void }) {
+function Gallery({
+  project,
+  initial,
+  close,
+}: {
+  project: Project;
+  initial: number;
+  close: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(initial);
   const screen = project.screens[selected];
+  function step(delta: number) {
+    const total = project.screens.length;
+    setSelected((i) => (i + total + delta) % total);
+  }
+  const swipe = useSwipe(step);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -330,25 +403,23 @@ function Gallery({ project, close }: { project: Project; close: () => void }) {
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
-          setSelected(
-            (v) =>
-              (v + project.screens.length + (e.key === "ArrowRight" ? 1 : -1)) %
-              project.screens.length,
-          );
+          step(e.key === "ArrowRight" ? 1 : -1);
         }
       }}
     >
       <div>
         <header>
-          <strong>{title(project)}</strong>
+          <a href={project.url} target="_blank" rel="noopener noreferrer">
+            {title(project)} <ArrowUpRight aria-hidden size={18} />
+          </a>
           <button
             aria-label="Fechar galeria"
             onClick={() => dialog.current?.close()}
           >
-            <Plus size={26} className="rotate-45" />
+            <X aria-hidden />
           </button>
         </header>
-        <div className={styles.fullScreen} aria-live="polite">
+        <div className={styles.fullScreen} aria-live="polite" {...swipe}>
           <Image
             key={selected}
             src={picture(project, selected)}
@@ -357,6 +428,7 @@ function Gallery({ project, close }: { project: Project; close: () => void }) {
             height={screen.phone ? 1350 : 975}
             unoptimized
             loading="eager"
+            draggable={false}
           />
         </div>
         <div className={styles.options}>

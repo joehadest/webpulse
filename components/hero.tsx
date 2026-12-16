@@ -1,51 +1,69 @@
-import { ArrowDown, ArrowUpRight, MoveDown } from "lucide-react";
-import { PulseScene } from "./pulse-scene";
+import { ArrowDown, ArrowUpRight, Pause, Play } from "lucide-react";
+import { Showreel } from "./showreel";
 
 export function Hero() {
   return (
-    <section id="hero" aria-label="Apresentação" className="wp-hero">
-      <PulseScene />
-      <div className="wp-wrap wp-intro">
-        <div className="wp-copy">
-          <div className="wp-label">
+    <section id="hero" aria-labelledby="intro-title" className="intro">
+      <div className="landing-wrap intro-inner">
+        <div className="intro-copy">
+          <p className="intro-label">
             <svg
-              width="45"
-              height="20"
-              viewBox="0 0 45 20"
+              width="40"
+              height="23"
+              viewBox="0 0 40 23"
               fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinejoin="round"
               aria-hidden
             >
-              <path d="M0 11h12l4-6 5 13L27 2l4 9h14" />
+              <path
+                className="pulse-trace"
+                d="M1 12h9l4-8 6 16 6-18 4 10h9"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength="1"
+              />
             </svg>
             Estúdio de software
-          </div>
-          <h1>
-            Software
-            <br />
-            <span>sob medida.</span>
-          </h1>
-          <p>
-            Criamos sites, lojas e sistemas para quem vende, recebe pedidos e
-            organiza o trabalho da equipe.
           </p>
-          <div className="wp-actions">
-            <a href="#contato" className="wp-cta">
-              <span>Montar orçamento</span> <ArrowUpRight size={20} />
+          <h1 id="intro-title">
+            <span className="hero-line">
+              <span>Sites e sistemas</span>
+            </span>
+            <span className="hero-line">
+              <span className="hero-accent">sob medida.</span>
+            </span>
+          </h1>
+          <p className="intro-lead">
+            Desenvolvemos sites, lojas virtuais e sistemas de gestão para o seu
+            negócio.
+          </p>
+          <div className="intro-actions">
+            <a href="#contato" className="landing-button">
+              Solicitar orçamento <ArrowUpRight aria-hidden size={20} />
             </a>
-            <a href="#portfolio" className="wp-link">
-              Ver projetos <ArrowDown size={17} />
+            <a href="#portfolio" className="landing-button secondary">
+              Ver projetos <ArrowDown aria-hidden size={18} />
             </a>
           </div>
         </div>
-        <div className="wp-object" data-pose="hero" aria-hidden />
-        <div className="wp-bottom">
+        <div className="intro-poster" aria-hidden />
+        <div className="intro-bottom">
           <a href="#servicos">
-            <MoveDown size={18} />
-            Conhecer os serviços
+            <span className="scroll-track" aria-hidden />
+            Role para explorar
           </a>
+          <div className="film-actions">
+            <Showreel />
+            <button
+              className="motion-toggle"
+              aria-label="Pausar animações"
+              hidden
+            >
+              <Pause size={15} fill="currentColor" aria-hidden />
+              <Play size={15} fill="currentColor" aria-hidden />
+            </button>
+          </div>
         </div>
       </div>
     </section>

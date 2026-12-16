@@ -1,81 +1,70 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { formatBRL, intervalLabel } from "@/lib/catalog-format";
 import { MODELOS, descricaoDoProduto } from "@/lib/modelos";
 import type { ProductWithPlans } from "@/lib/database.types";
-import { Chapter, Sculpture } from "./chapter";
 
 export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
-  if (!products.length) return null;
   const [featured, ...others] = products;
+  if (!featured) return null;
   const monthly =
     featured.plans.find((p) => p.interval === "month") ?? featured.plans[0];
   const yearly = featured.plans.find((p) => p.interval === "year");
-  return (
-    <section id="sistemas" className="wp-section">
-      <div className="wp-wrap">
-        <div className="wp-duo">
-          <div className="wp-content">
-            <Chapter label="Sistemas por assinatura">{featured.name}</Chapter>
 
-            <p className="wp-body">
-              {featured.slug === "gestao-pro"
-                ? "Escolha um cardápio para controlar mesas e comandas ou uma loja para gerenciar produtos, pagamentos e envios."
-                : descricaoDoProduto(featured)}
-            </p>
-            <p className="wp-body">
-              Abra uma demonstração para testar a experiência do cliente. A
-              assinatura inclui o painel de gestão.
-            </p>
-            {monthly && (
-              <p className="wp-price">
-                {formatBRL(monthly.price_cents)}
-                <small>
-                  /{intervalLabel(monthly.interval)}{" "}
-                  {yearly &&
-                    monthly !== yearly &&
-                    " ou " + formatBRL(yearly.price_cents) + "/ano"}
-                </small>
-              </p>
-            )}
-            <div className="wp-actions">
-              <Link className="wp-cta" href={"/loja/" + featured.slug}>
-                Ver planos <ArrowRight size={18} />
-              </Link>
-              <Link className="wp-link" href="/login?next=/conta">
-                Minha conta
-              </Link>
-            </div>
-          </div>
-          <div className="wp-phones">
-            <Sculpture pose="shop" />
-            {MODELOS.map((m) => (
-              <Link key={m.slug} href={"/modelos/" + m.slug}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={m.previa}
-                  alt={m.previaAlt}
-                  width={390}
-                  height={780}
-                  loading="lazy"
-                />
-                <span>
-                  {m.nome} <ArrowUpRight size={16} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
+  return (
+    <div className="landing-wrap landing-split">
+      <div>
+        <p className="landing-label">Planos por assinatura</p>
+        <h2 className="landing-heading">
+          {featured.name}
+          <span>.</span>
+        </h2>
+        <p className="landing-body">
+          {featured.slug === "gestao-pro"
+            ? "Prefere começar com um modelo pronto? Escolha um cardápio digital ou uma loja virtual. A assinatura inclui o painel de gestão. Teste as demonstrações antes de contratar."
+            : descricaoDoProduto(featured)}
+        </p>
+        {monthly && (
+          <p className="plan-price">
+            <strong>{formatBRL(monthly.price_cents)}</strong>/
+            {intervalLabel(monthly.interval)}
+            {yearly &&
+              monthly !== yearly &&
+              " ou " + formatBRL(yearly.price_cents) + "/ano"}
+          </p>
+        )}
+        <Link className="landing-button" href={"/loja/" + featured.slug}>
+          Ver planos <ArrowRight size={18} aria-hidden />
+        </Link>
         {others.map((product) => (
           <Link
             key={product.id}
             href={"/loja/" + product.slug}
-            className="wp-link"
+            className="landing-link"
           >
-            {product.name} <ArrowUpRight size={18} />
+            {product.name} <ArrowUpRight size={18} aria-hidden />
           </Link>
         ))}
       </div>
-    </section>
+      <div className="demo-phones">
+        {MODELOS.map((m) => (
+          <div key={m.slug}>
+            <Link href={"/modelos/" + m.slug}>
+              <Image
+                src={m.previa}
+                alt={m.previaAlt}
+                width={390}
+                height={780}
+                unoptimized
+              />
+              <span>
+                {m.nome} <ArrowUpRight size={17} aria-hidden />
+              </span>
+            </Link>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

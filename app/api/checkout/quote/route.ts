@@ -94,6 +94,12 @@ export async function POST(request: Request) {
       .eq("id", quoteId);
   } else {
     const incoming = body.brief;
+    if (incoming?.projectType === "custom") {
+      return NextResponse.json(
+        { error: "Projetos sob medida têm valor a combinar pelo WhatsApp." },
+        { status: 400 },
+      );
+    }
     if (
       !incoming?.name?.trim() ||
       !incoming.whatsapp?.trim() ||
@@ -225,7 +231,7 @@ export async function POST(request: Request) {
     }
 
     const sub = await createSubscriptionCheckout({
-      reason: `WebPulse — ${pricing.label} (${pricing.summary.toLowerCase()})`,
+      reason: `${pricing.label} (${pricing.summary.toLowerCase()})`,
       amount: pricing.monthlyCents / 100,
       interval: pricing.billing === "annual" ? "year" : "month",
       payerEmail: user.email,

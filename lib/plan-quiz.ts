@@ -1,4 +1,4 @@
-/** Questionário que recomenda Mensal vs Anual (e se o SaaS pronto encaixa). */
+/** Questionário que recomenda Plano Mensal vs Anual WebPulse (ou Projeto sob medida). */
 
 export type PlanIntervalPick = "month" | "year";
 
@@ -14,7 +14,7 @@ export type PlanRecommendation = {
   interval: PlanIntervalPick;
   title: string;
   reason: string;
-  /** Se false, melhor encaminhar para orçamento sob medida (#contato). */
+  /** Se false, encaminha para o orçamento de Projeto sob medida (#contato, valor a combinar). */
   saasFit: boolean;
   score: { month: number; year: number };
 };
@@ -28,10 +28,16 @@ export const PLAN_QUIZ_STEPS: {
   {
     id: "fit",
     question: "O que você precisa agora?",
-    hint: "Assim a gente sabe se o sistema pronto resolve ou se é sob medida.",
+    hint: "Assim indicamos entre os Planos WebPulse (mensal/anual) e o Projeto sob medida.",
     options: [
-      { value: "ready", label: "Um sistema pronto para usar" },
-      { value: "custom", label: "Algo feito do zero pro meu negócio" },
+      {
+        value: "ready",
+        label: "Site mais simples ou com banco de dados (Planos WebPulse)",
+      },
+      {
+        value: "custom",
+        label: "Projeto sob medida (animações 3D, landing page exclusiva e mais)",
+      },
       { value: "unsure", label: "Ainda estou comparando" },
     ],
   },
@@ -46,7 +52,7 @@ export const PLAN_QUIZ_STEPS: {
   },
   {
     id: "teamSize",
-    question: "Quem vai usar no dia a dia?",
+    question: "Quem vai usar ou administrar no dia a dia?",
     options: [
       { value: "solo", label: "Só eu" },
       { value: "small", label: "Eu e poucas pessoas" },
@@ -79,7 +85,7 @@ export function recommendPlan(answers: PlanQuizAnswers): PlanRecommendation {
       interval: "month",
       title: "Projeto sob medida",
       reason:
-        "Pelo que você respondeu, um sistema feito do zero encaixa melhor. Monte o orçamento no questionário da home — a entrega leva até 2 semanas após o pagamento.",
+        "Para sites com animações 3D, landing pages exclusivas e projetos personalizados, o valor é a combinar conforme o escopo. Envie sua ideia pelo orçamento para alinharmos prazo e investimento.",
       saasFit: false,
       score: { month: 0, year: 0 },
     };
@@ -111,9 +117,9 @@ export function recommendPlan(answers: PlanQuizAnswers): PlanRecommendation {
   if (interval === "year") {
     return {
       interval,
-      title: "Plano Anual",
+      title: "Plano Anual WebPulse",
       reason:
-        "Você parece disposto a usar por mais tempo e valoriza economia. O anual costuma sair melhor no custo-benefício.",
+        "Ideal para site mais simples ou com banco de dados com foco em economia — o anual equivale a 10 mensalidades.",
       saasFit: true,
       score: { month, year },
     };
@@ -121,9 +127,9 @@ export function recommendPlan(answers: PlanQuizAnswers): PlanRecommendation {
 
   return {
     interval,
-    title: "Plano Mensal",
+    title: "Plano Mensal WebPulse",
     reason:
-      "Flexibilidade e um começo leve. Ideal para testar e ajustar sem compromisso longo.",
+      "Flexibilidade e um começo leve para site mais simples ou com banco de dados, sem compromisso longo.",
     saasFit: true,
     score: { month, year },
   };

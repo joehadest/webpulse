@@ -12,7 +12,7 @@ export function ModelCards() {
   return (
     <section className="model-stage" aria-labelledby="model-title">
       <div className="model-intro">
-        <p className="section-label">Sistemas por assinatura</p>
+        <p className="section-label">Planos WebPulse</p>
         <h1 id="model-title" className="studio-title">
           Experimente <em>antes de assinar.</em>
         </h1>

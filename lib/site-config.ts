@@ -33,7 +33,7 @@ export const siteConfig = {
     { value: `${projects.length}+`, label: "Projetos entregues" },
     { value: "100%", label: "Código sob medida" },
     { value: "24h", label: "Tempo médio de resposta" },
-    { value: "6 meses", label: "Manutenção grátis no site à vista" },
+    { value: "Mensal / Anual", label: "Planos WebPulse e sob medida" },
   ],
 
   /**

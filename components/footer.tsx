@@ -16,7 +16,7 @@ export function Footer() {
   const { open, close } = siteConfig.hours;
   return (
     <footer className="landing-footer">
-      <div className="landing-wrap">
+      <div className="footer-band">
         <div className="footer-links">
           <div>
             <a
@@ -66,6 +66,8 @@ export function Footer() {
             ))}
           </nav>
         </div>
+      </div>
+      <div className="landing-wrap">
         <div className="outro-art" aria-hidden />
         <div className="landing-signature" aria-hidden>
           {Array.from(siteConfig.name, (letter, index) => (

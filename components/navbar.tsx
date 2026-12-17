@@ -136,7 +136,7 @@ export function Navbar() {
           </div>
           <nav aria-label="Seções">
             {navigation}
-            <a href="#sistemas">Planos por assinatura</a>
+            <a href="#sistemas">Planos WebPulse</a>
             <a href="#contato">Orçamento</a>
           </nav>
           {profile}

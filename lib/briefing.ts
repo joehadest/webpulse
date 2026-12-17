@@ -5,7 +5,7 @@
  * pergunta obrigatória chamando a API direto.
  */
 
-export type BriefingProjectType = "landing" | "system";
+export type BriefingProjectType = "landing" | "system" | "custom";
 
 export type BriefingQuestion = {
   id: string;
@@ -210,9 +210,120 @@ const SYSTEM: BriefingPage[] = [
   },
 ];
 
+const CUSTOM: BriefingPage[] = [
+  {
+    title: "Seu projeto sob medida",
+    questions: [
+      {
+        id: "business",
+        question: "Qual é o seu negócio e o que você quer construir?",
+        hint: "Conte sua ideia com suas palavras — como o projeto vai destacar sua marca.",
+        placeholder:
+          "Ex.: estúdio de arquitetura querendo uma landing page com animações 3D e portfólio interativo para captar clientes.",
+        required: true,
+      },
+      {
+        id: "format",
+        question: "O que o projeto deve incluir?",
+        hint: "Toque nas opções que fazem sentido e complete com detalhes.",
+        placeholder:
+          "Ex.: landing page exclusiva com animações 3D no scroll, apresentação de serviços e formulário integrado ao WhatsApp.",
+        suggestions: [
+          "Animações 3D",
+          "Landing page exclusiva",
+          "Site institucional premium",
+          "Efeitos interativos no scroll",
+          "Banco de dados / painel",
+          "Integrações sob medida",
+        ],
+        required: true,
+      },
+    ],
+  },
+  {
+    title: "Visual e experiência",
+    questions: [
+      {
+        id: "audience",
+        question: "Quem é o seu público e qual impressão o site deve causar?",
+        placeholder:
+          "Ex.: clientes de alto padrão que buscam sofisticação, velocidade e confiança logo na primeira dobra.",
+        suggestions: [
+          "Visual cinematográfico",
+          "Conversão / vendas",
+          "Autoridade de marca",
+          "Empresas (B2B)",
+          "Público jovem",
+        ],
+        required: true,
+      },
+      {
+        id: "style",
+        question: "Como você imagina o visual, cores e movimento?",
+        placeholder:
+          "Ex.: fundo escuro minimalista com detalhes em azul metálico e transições suaves. Já tenho logo.",
+        suggestions: [
+          "Futurista / tecnológico",
+          "Elegante / minimalista",
+          "Editorial / cinematográfico",
+          "Colorido e marcante",
+          "Já tenho logo e identidade",
+          "Preciso de direção visual",
+        ],
+        required: true,
+      },
+      {
+        id: "references",
+        question: "Algum site ou referência visual que você gosta? (opcional)",
+        placeholder: "Links ou nomes de sites, e o que chama sua atenção neles.",
+        required: false,
+      },
+    ],
+  },
+  {
+    title: "Conteúdo, domínio e prazo",
+    questions: [
+      {
+        id: "content",
+        question: "Você já tem textos, fotos ou materiais visuais?",
+        placeholder:
+          "Ex.: tenho logo e fotos dos produtos; preciso de ajuda com os textos e modelagem 3D.",
+        suggestions: [
+          "Tenho textos e fotos",
+          "Tenho só a ideia",
+          "Preciso de ajuda com os textos",
+          "Preciso de arte / 3D sob medida",
+        ],
+        required: true,
+      },
+      {
+        id: "domain",
+        question: "Já tem domínio e alguma data desejada para lançar?",
+        placeholder:
+          "Ex.: já tenho seunegocio.com.br, quero lançar no próximo mês.",
+        suggestions: [
+          "Já tenho domínio",
+          "Preciso registrar um",
+          "Sem pressa",
+          "Tenho data de lançamento",
+        ],
+        required: true,
+        short: true,
+      },
+      {
+        id: "notes",
+        question: "Mais alguma ideia, integração ou detalhe? (opcional)",
+        placeholder: "Tudo que ajudar a estimar valor e prazo com precisão.",
+        required: false,
+      },
+    ],
+  },
+];
+
 export const BRIEFING: Record<BriefingProjectType, BriefingPage[]> = {
   landing: LANDING,
   system: SYSTEM,
+  custom: CUSTOM,
 };
 
 export function briefingQuestions(type: BriefingProjectType) {

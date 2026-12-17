@@ -10,7 +10,7 @@
   --brand-ink: #041020;
   color-scheme: dark;
   color: var(--text-1);
-  background: linear-gradient(115deg,#070b13ab,#070b13ee);
+  background: var(--section-veil, #060911b8);
   padding-block: clamp(4rem, 8vw, 8.5rem);
 }
 

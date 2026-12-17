@@ -12,20 +12,17 @@ import { ArrowUpRight } from "lucide-react";
 import {
   priceFor,
   priceText,
-  FREE_MAINTENANCE_MONTHS,
-  MAINTENANCE_CENTS,
   DELIVERY_WEEKS,
-  formatBRLFromCents,
 } from "@/lib/quote-engine";
 
 const faqs = [
   {
     question: "Quanto custa um site ou sistema?",
-    answer: `Um site institucional custa ${priceText(priceFor("landing"))} ou ${priceText(priceFor("landing", "annual"))}. Para sistemas com banco de dados, você pode escolher entre ${priceText(priceFor("system"))} e ${priceText(priceFor("system", "annual"))}. No orçamento, você confere qual opção atende ao seu projeto.`,
+    answer: `Nos Planos WebPulse, o investimento é ${priceText(priceFor("landing", "monthly"))} no plano mensal ou ${priceText(priceFor("landing", "annual"))} no plano anual — válido para sites mais simples e sites ou sistemas com banco de dados. Para projetos sob medida (sites com animações 3D, landing pages exclusivas e projetos especiais), o valor é a combinar conforme o escopo.`,
   },
   {
     question: "Quando começa a contar o prazo?",
-    answer: `O pagamento confirma o início do trabalho. A entrega de um projeto sob medida leva até ${DELIVERY_WEEKS} semanas. Usamos as informações que você enviou no orçamento e compartilhamos uma prévia durante o desenvolvimento.`,
+    answer: `Nos Planos WebPulse, o pagamento confirma o início do trabalho e a entrega leva até ${DELIVERY_WEEKS} semanas, com prévia durante o desenvolvimento. Em projetos sob medida, definimos prazo e valor juntos após analisar o briefing.`,
   },
   {
     question: "Posso atualizar as informações sem pedir ajuda?",
@@ -39,12 +36,13 @@ const faqs = [
   },
   {
     question: "Como funciona a manutenção do site?",
-    answer: `O pagamento à vista do site inclui ${FREE_MAINTENANCE_MONTHS} meses de manutenção. Depois desse período, cada manutenção avulsa custa ${formatBRLFromCents(MAINTENANCE_CENTS)}. Você solicita pelo WhatsApp, sem renovação automática.`,
+    answer:
+      "Nos Planos WebPulse (mensal ou anual), a manutenção e o suporte estão incluídos enquanto a assinatura estiver ativa — e você pode cancelar a renovação pelo painel quando quiser. Em projetos sob medida, combinamos o formato de suporte conforme o projeto.",
   },
   {
     question: "Preciso pagar para pedir um orçamento?",
     answer:
-      "Você pode consultar os preços e enviar o resumo pelo WhatsApp antes de contratar. Para pagar pelo site, escolha o plano, entre na sua conta e conclua pelo Mercado Pago.",
+      "Não. Você pode montar seu orçamento e enviar o resumo pelo WhatsApp antes de contratar. Nos Planos WebPulse, se quiser agilizar, também dá para assinar direto pelo site via Mercado Pago.",
   },
   {
     question: "É possível contratar de outra cidade?",

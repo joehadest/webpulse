@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SiteChrome } from "@/components/site-chrome";
 import { PlanQuiz } from "@/components/loja/plan-quiz";
 import { getProductBySlug } from "@/lib/catalog";
-import { isSupabaseConfigured } from "@/lib/catalog-fallback";
+import {
+  PRIMARY_PLAN_SLUG,
+  isPrimaryPlanSlug,
+  isSupabaseConfigured,
+} from "@/lib/catalog-fallback";
 import { createClient } from "@/lib/supabase/server";
 import { MODELOS, descricaoDoProduto } from "@/lib/modelos";
 
@@ -17,7 +21,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
-  if (!product) return { title: "Produto" };
+  if (!product) return { title: "Planos WebPulse" };
   return {
     title: product.name,
     alternates: { canonical: `/loja/${product.slug}` },
@@ -26,7 +30,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {
-  const product = await getProductBySlug((await params).slug);
+  const { slug } = await params;
+  const requested = (await searchParams).plano;
+
+  // Links antigos (/loja/gestao-pro) redirecionam para o slug canônico.
+  if (isPrimaryPlanSlug(slug) && slug !== PRIMARY_PLAN_SLUG) {
+    const query = requested ? `?plano=${encodeURIComponent(requested)}` : "";
+    redirect(`/loja/${PRIMARY_PLAN_SLUG}${query}`);
+  }
+
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   let userEmail: string | null = null;
@@ -38,7 +51,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
     userEmail = user?.email ?? null;
   }
 
-  const requested = (await searchParams).plano;
   const resumed = userEmail
     ? product.plans.find((p) => p.id === requested)?.id
     : undefined;
@@ -51,7 +63,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           </Link>
           <h1 className="studio-title">{product.name}</h1>
           <p className="studio-lead">{descricaoDoProduto(product)}</p>
-          {product.slug === "gestao-pro" && (
+          {isPrimaryPlanSlug(product.slug) && (
             <nav className="test-links" aria-label="Demonstrações">
               {MODELOS.map((m) => (
                 <Link key={m.slug} href={`/modelos/${m.slug}`}>
@@ -60,6 +72,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
               ))}
             </nav>
           )}
+          <p className="access-notes">
+            Precisa de animações 3D, landing page exclusiva ou um projeto
+            especial?{" "}
+            <Link href="/#contato" className="text-sky-300 underline-offset-4 hover:underline">
+              Solicite um projeto sob medida (valor a combinar) ↗
+            </Link>
+          </p>
           {product.access_notes && (
             <p className="access-notes">
               {product.access_notes.replace("em /dashboard", "no seu painel")}

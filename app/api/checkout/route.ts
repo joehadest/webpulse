@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/catalog-fallback";
+import { isPrimaryPlanSlug, isSupabaseConfigured } from "@/lib/catalog-fallback";
 import {
   createSubscriptionCheckout,
   siteUrl,
@@ -148,8 +148,11 @@ export async function POST(request: Request) {
 
   try {
     const amount = plan.price_cents / 100;
+    const productName = isPrimaryPlanSlug(plan.product.slug)
+      ? "Planos WebPulse"
+      : plan.product.name;
     const mp = await createSubscriptionCheckout({
-      reason: `${plan.product.name} — ${plan.name}`,
+      reason: `${productName} — ${plan.name}`,
       amount,
       interval: plan.interval,
       payerEmail: user.email,

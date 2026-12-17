@@ -12,6 +12,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { whatsappLink } from "@/lib/site-config";
+import { PRIMARY_PLAN_SLUG } from "@/lib/catalog-fallback";
 import {
   BRIEFING,
   MIN_ANSWER,
@@ -24,18 +25,16 @@ import {
 import {
   DIAGNOSIS_STEPS,
   DELIVERY_WEEKS,
-  FREE_MAINTENANCE_MONTHS,
-  MAINTENANCE_CENTS,
   QUOTE_DRAFT_KEY,
   composeQuoteWhatsApp,
   diagnose,
-  formatBRLFromCents,
   priceFor,
   priceText,
   withLegacyFields,
   type BillingPlan,
   type BriefAnswers,
   type DiagnosisAnswers,
+  type PlanProjectType,
   type ProjectType,
 } from "@/lib/quote-engine";
 import { cn } from "@/lib/utils";
@@ -51,7 +50,7 @@ const emptyDiagnosis: DiagnosisAnswers = {
   preference: "unsure",
 };
 
-const emptyBrief = (projectType: "landing" | "system"): BriefAnswers => ({
+const emptyBrief = (projectType: ProjectType): BriefAnswers => ({
   name: "",
   whatsapp: "",
   email: "",
@@ -63,9 +62,13 @@ const emptyBrief = (projectType: "landing" | "system"): BriefAnswers => ({
   integrations: [],
   notes: "",
   projectType,
-  billing: "monthly",
+  billing: projectType === "custom" ? undefined : "monthly",
   briefing: {},
 });
+
+function isProjectType(value: unknown): value is ProjectType {
+  return value === "landing" || value === "system" || value === "custom";
+}
 
 export function QuoteFunnel() {
   const router = useRouter();
@@ -121,9 +124,18 @@ export function QuoteFunnel() {
           );
         }
         if (draft.brief?.name) {
+          const projectType: ProjectType = isProjectType(
+            draft.brief.projectType,
+          )
+            ? draft.brief.projectType
+            : "landing";
           const restored: BriefAnswers = {
             ...draft.brief,
-            billing: draft.brief.billing ?? "monthly",
+            projectType,
+            billing:
+              projectType === "custom"
+                ? undefined
+                : (draft.brief.billing ?? "monthly"),
             briefing: draft.brief.briefing ?? {},
           };
           setBrief(restored);
@@ -155,10 +167,7 @@ export function QuoteFunnel() {
   }, [diagnosis, answered]);
 
   const pricing = useMemo(
-    () =>
-      brief.projectType === "landing" || brief.projectType === "system"
-        ? priceFor(brief.projectType, brief.billing)
-        : null,
+    () => priceFor(brief.projectType, brief.billing),
     [brief.projectType, brief.billing],
   );
 
@@ -175,7 +184,7 @@ export function QuoteFunnel() {
     }
   }
 
-  function startBrief(type: Exclude<ProjectType, "saas_ready">) {
+  function startBrief(type: ProjectType) {
     setBrief(emptyBrief(type));
     setBriefStep(0);
     setPhase("brief");
@@ -185,6 +194,7 @@ export function QuoteFunnel() {
   const briefTotal = 1 + BRIEFING[brief.projectType].length;
 
   async function payOnSite() {
+    if (brief.projectType === "custom") return;
     setError(null);
     setPaying(true);
     try {
@@ -252,8 +262,9 @@ export function QuoteFunnel() {
             Monte seu orçamento<span>.</span>
           </h2>
           <p>
-            Responda a {DIAGNOSIS_STEPS.length} perguntas para descobrir qual
-            projeto atende ao seu negócio e quanto custa.
+            Responda a {DIAGNOSIS_STEPS.length} perguntas para descobrir se o
+            seu projeto entra nos Planos WebPulse (mensal ou anual) ou como
+            Projeto sob medida.
           </p>
         </div>
         <div
@@ -315,10 +326,23 @@ export function QuoteFunnel() {
                 <p className="text-[var(--text-2)] leading-relaxed">
                   {diagnosisResult.description}
                 </p>
-                {diagnosisResult.type !== "saas_ready" && (
+                {diagnosisResult.type === "custom" ? (
                   <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
                     <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
-                      Você escolhe como pagar
+                      Investimento sob medida
+                    </p>
+                    <p className="mt-2 font-display text-2xl font-bold text-sky-300">
+                      Valor a combinar
+                    </p>
+                    <p className="mt-1 text-sm text-[var(--text-2)]">
+                      Definimos valor e prazo juntos conforme as animações 3D,
+                      páginas e integrações que você precisa.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
+                    <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
+                      Planos WebPulse · você escolhe como pagar
                     </p>
                     <p className="mt-2 text-1">
                       <span className="font-display text-2xl font-bold text-sky-300">
@@ -332,27 +356,14 @@ export function QuoteFunnel() {
                   </div>
                 )}
                 <div className={styles.actions}>
-                  {diagnosisResult.next === "loja" ? (
-                    <Link href="/loja/gestao-pro" className="btn-primary">
-                      Ver Gestão Pro
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        startBrief(
-                          diagnosisResult.type === "system"
-                            ? "system"
-                            : "landing",
-                        )
-                      }
-                      className="btn-primary"
-                    >
-                      Descrever minha ideia
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => startBrief(diagnosisResult.type)}
+                    className="btn-primary"
+                  >
+                    Descrever minha ideia
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -366,14 +377,13 @@ export function QuoteFunnel() {
                     Refazer diagnóstico
                   </button>
                 </div>
-                {diagnosisResult.next === "loja" && (
-                  <button
-                    type="button"
-                    onClick={() => startBrief("system")}
-                    className="text-sm text-sky-300 hover:text-sky-200"
+                {diagnosisResult.type === "system" && (
+                  <Link
+                    href={`/loja/${PRIMARY_PLAN_SLUG}`}
+                    className="inline-block text-sm text-sky-300 hover:text-sky-200"
                   >
-                    Prefiro um sistema sob medida →
-                  </button>
+                    Ver modelos prontos nos Planos WebPulse (Cardápio / Loja) →
+                  </Link>
                 )}
               </div>
             )}
@@ -393,22 +403,44 @@ export function QuoteFunnel() {
                 }}
               />
             )}
-            {phase === "summary" && pricing && (
+            {phase === "summary" && (
               <div className="space-y-6">
                 <p className={styles.label}>Seu orçamento</p>
                 <h3 className="font-display text-2xl font-semibold text-1">
                   {pricing.label}
                 </h3>
-                <PlanPicker
-                  projectType={pricing.projectType}
-                  value={pricing.billing}
-                  onChange={(billing) => setBrief((b) => ({ ...b, billing }))}
-                />
-                <p className="text-sm text-[var(--text-2)]">
-                  Entregamos seu projeto em até{" "}
-                  <strong className="text-1">{DELIVERY_WEEKS} semanas</strong>{" "}
-                  após o pagamento.
-                </p>
+                {pricing.custom ? (
+                  <div className="rounded-[var(--radius-md)] border border-[var(--line)] bg-[var(--background)] p-4">
+                    <p className="mono text-[11px] uppercase tracking-[0.08em] text-3">
+                      Investimento
+                    </p>
+                    <p className="mt-1.5 font-display text-2xl font-bold text-sky-300">
+                      A combinar
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-2)]">
+                      Envie seu briefing no WhatsApp. Analisamos o escopo
+                      (animações 3D, landing page, integrações) e retornamos com
+                      proposta fechada de valor e prazo.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <PlanPicker
+                      projectType={pricing.projectType as PlanProjectType}
+                      value={brief.billing ?? "monthly"}
+                      onChange={(billing) =>
+                        setBrief((b) => ({ ...b, billing }))
+                      }
+                    />
+                    <p className="text-sm text-[var(--text-2)]">
+                      Entregamos seu projeto em até{" "}
+                      <strong className="text-1">
+                        {DELIVERY_WEEKS} semanas
+                      </strong>{" "}
+                      após o pagamento.
+                    </p>
+                  </>
+                )}
                 <ul className="space-y-2 text-sm text-2">
                   {[
                     `${brief.name} · ${brief.whatsapp}`,
@@ -430,39 +462,59 @@ export function QuoteFunnel() {
                   </p>
                 )}
                 <div className={styles.actions}>
-                  <button
-                    type="button"
-                    disabled={paying}
-                    onClick={() => void payOnSite()}
-                    className="btn-primary disabled:opacity-60"
-                  >
-                    {paying ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Redirecionando…
-                      </>
-                    ) : (
-                      <>
-                        Pagar no site
-                        <ArrowRight className="h-4 w-4" />
-                      </>
-                    )}
-                  </button>
-                  <a
-                    href={whatsappLink(
-                      composeQuoteWhatsApp({
-                        brief: withLegacyFields(brief),
-                        pricing,
-                        diagnosisTitle: diagnosisResult?.title,
-                      }),
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-ghost"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    Enviar no WhatsApp
-                  </a>
+                  {pricing.custom ? (
+                    <a
+                      href={whatsappLink(
+                        composeQuoteWhatsApp({
+                          brief: withLegacyFields(brief),
+                          pricing,
+                          diagnosisTitle: diagnosisResult?.title,
+                        }),
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      Enviar briefing no WhatsApp
+                    </a>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={paying}
+                        onClick={() => void payOnSite()}
+                        className="btn-primary disabled:opacity-60"
+                      >
+                        {paying ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Redirecionando…
+                          </>
+                        ) : (
+                          <>
+                            Assinar pelo site
+                            <ArrowRight className="h-4 w-4" />
+                          </>
+                        )}
+                      </button>
+                      <a
+                        href={whatsappLink(
+                          composeQuoteWhatsApp({
+                            brief: withLegacyFields(brief),
+                            pricing,
+                            diagnosisTitle: diagnosisResult?.title,
+                          }),
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-ghost"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        Enviar no WhatsApp
+                      </a>
+                    </>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -481,6 +533,7 @@ export function QuoteFunnel() {
         <QuotePreview
           phase={phase}
           diagnosis={diagnosis}
+          diagnosisResult={diagnosisResult}
           answered={answered}
           brief={brief}
           pricing={pricing}
@@ -567,11 +620,12 @@ function BriefSteps({
           </Field>
           <fieldset className="space-y-2">
             <legend className="text-sm text-2">Tipo de projeto</legend>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(
                 [
-                  ["landing", "Landing / site"],
-                  ["system", "Sistema com banco"],
+                  ["landing", "Site simples"],
+                  ["system", "Com banco de dados"],
+                  ["custom", "Sob medida (3D / landing)"],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -579,7 +633,14 @@ function BriefSteps({
                   type="button"
                   aria-pressed={brief.projectType === value}
                   onClick={() =>
-                    setBrief((b) => ({ ...b, projectType: value }))
+                    setBrief((b) => ({
+                      ...b,
+                      projectType: value,
+                      billing:
+                        value === "custom"
+                          ? undefined
+                          : (b.billing ?? "monthly"),
+                    }))
                   }
                   className={cn(
                     "rounded-[var(--radius-md)] border px-3 py-2.5 text-sm",
@@ -631,7 +692,7 @@ function BriefSteps({
           onClick={onNext}
           className="btn-primary disabled:opacity-50"
         >
-          {step >= total - 1 ? "Ver orçamento" : "Continuar"}
+          {step >= total - 1 ? "Ver resumo" : "Continuar"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -732,39 +793,33 @@ function BriefingField({
   );
 }
 
-/** Mensal ou anual/à vista — o valor cobrado é sempre o do servidor. */
+/** Mensal ou anual nos Planos WebPulse — o valor cobrado é sempre o do servidor. */
 function PlanPicker({
   projectType,
   value,
   onChange,
 }: {
-  projectType: "landing" | "system";
+  projectType: PlanProjectType;
   value: BillingPlan;
   onChange: (value: BillingPlan) => void;
 }) {
   const options: { id: BillingPlan; name: string; note: string }[] = [
     {
       id: "monthly",
-      name: "Mensal",
-      note: "Sem pagamento de entrada. Cobrança mensal pelo Mercado Pago.",
+      name: "Plano Mensal",
+      note: "Sem taxa de entrada. Assinatura mensal pelo Mercado Pago.",
     },
-    projectType === "landing"
-      ? {
-          id: "annual",
-          name: "À vista",
-          note: `${FREE_MAINTENANCE_MONTHS} meses de manutenção grátis. Depois, ${formatBRLFromCents(MAINTENANCE_CENTS)} por manutenção, só quando precisar.`,
-        }
-      : {
-          id: "annual",
-          name: "Anual",
-          note: "Uma cobrança por ano. Equivale a 2 meses grátis em relação ao mensal.",
-        },
+    {
+      id: "annual",
+      name: "Plano Anual",
+      note: "Uma cobrança por ano. Equivale a 2 meses grátis em relação ao mensal.",
+    },
   ];
 
   return (
     <fieldset className="space-y-3">
       <legend className="mb-3 text-[0.9375rem] font-medium text-1">
-        Escolha como pagar
+        Escolha seu Plano WebPulse
       </legend>
       {options.map((opt) => (
         <label
@@ -798,27 +853,32 @@ function PlanPicker({
 
 const answerLabels: Record<keyof DiagnosisAnswers, string> = {
   needsLogin: "Acesso",
-  needsDatabase: "Armazenamento",
+  needsDatabase: "Banco de dados",
   needsPayments: "Pagamento online",
-  contentStyle: "Uso principal",
+  contentStyle: "Estilo",
   preference: "Formato",
 };
 
 function QuotePreview({
   phase,
   diagnosis,
+  diagnosisResult,
   answered,
   brief,
   pricing,
 }: {
   phase: Phase;
   diagnosis: DiagnosisAnswers;
+  diagnosisResult: ReturnType<typeof diagnose> | null;
   answered: Partial<Record<keyof DiagnosisAnswers, boolean>>;
   brief: BriefAnswers;
-  pricing: ReturnType<typeof priceFor> | null;
+  pricing: ReturnType<typeof priceFor>;
 }) {
   const hasPlan = phase === "brief" || phase === "summary";
   const started = Object.values(answered).some(Boolean);
+  const isCustomView =
+    (hasPlan && Boolean(pricing.custom)) ||
+    (phase === "result" && diagnosisResult?.type === "custom");
 
   return (
     <aside className={styles.summary} aria-label="Resumo do orçamento">
@@ -827,24 +887,34 @@ function QuotePreview({
           ? "Seu projeto"
           : started
             ? "Suas respostas"
-            : "Valores por projeto"}
+            : "Planos WebPulse e Sob Medida"}
       </h3>
       {!started ? (
         <dl>
-          {(["landing", "system"] as const).map((type) => (
-            <div key={type}>
-              <dt>
-                {type === "landing"
-                  ? "Site institucional"
-                  : "Sistema de gestão"}
-              </dt>
-              <dd>
-                <strong>{priceText(priceFor(type))}</strong>
-                <br />
-                ou {priceText(priceFor(type, "annual"))}
-              </dd>
-            </div>
-          ))}
+          <div>
+            <dt>Site simples</dt>
+            <dd>
+              <strong>{priceText(priceFor("landing", "monthly"))}</strong>
+              <br />
+              ou {priceText(priceFor("landing", "annual"))}
+            </dd>
+          </div>
+          <div>
+            <dt>Com banco de dados</dt>
+            <dd>
+              <strong>{priceText(priceFor("system", "monthly"))}</strong>
+              <br />
+              ou {priceText(priceFor("system", "annual"))}
+            </dd>
+          </div>
+          <div>
+            <dt>Projeto sob medida</dt>
+            <dd>
+              <strong>A combinar</strong>
+              <br />
+              3D, landing pages e mais
+            </dd>
+          </div>
         </dl>
       ) : (
         <dl>
@@ -873,7 +943,7 @@ function QuotePreview({
           )}
         </dl>
       )}
-      {hasPlan && pricing && (
+      {hasPlan && (
         <p className={styles.price}>
           {pricing.label}
           <strong>{priceText(pricing)}</strong>
@@ -881,7 +951,9 @@ function QuotePreview({
       )}
       <p className={styles.deadline}>
         <Clock3 size={16} aria-hidden />
-        Entrega em até {DELIVERY_WEEKS} semanas após o pagamento.
+        {isCustomView
+          ? "Valor e prazo combinados após análise do briefing."
+          : `Nos Planos WebPulse, entrega em até ${DELIVERY_WEEKS} semanas após o pagamento.`}
       </p>
     </aside>
   );

@@ -159,11 +159,11 @@ export function PlanQuiz({
           </>
         ) : (
           <>
-            <p className="section-label">Recomendação</p>
+            <p className="section-label">Recomendação · Valor a combinar</p>
             <h2 tabIndex={-1}>{result?.title}</h2>
             <p>{result?.reason}</p>
             <Link href="/#contato" className="btn-primary w-full">
-              Montar orçamento <ArrowRight size={18} />
+              Solicitar orçamento sob medida <ArrowRight size={18} />
             </Link>
           </>
         )}

@@ -1,3 +1,5 @@
+import { isPrimaryPlanSlug } from "@/lib/catalog-fallback";
+
 /**
  * Os modelos que o plano de assinatura entrega. Cada lista descreve o que o
  * sistema de base já faz (cardápio: projeto Kabanas; loja: projeto Seu Manto).
@@ -66,10 +68,10 @@ export const MODELOS: Modelo[] = [
 ];
 
 /**
- * A descrição cadastrada no banco ("painel completo para organizar operação…")
- * não diz o que a pessoa leva. Para o plano principal, usamos esta.
+ * Descrição exibida para os Planos WebPulse (cobre site mais simples e
+ * site/sistema com banco de dados, além dos modelos de cardápio e loja).
  */
 export function descricaoDoProduto(product: { slug: string; description: string }) {
-  if (product.slug !== "gestao-pro") return product.description;
-  return "Um sistema pronto para o seu negócio: cardápio digital com gestão do salão ou loja virtual com painel de pedidos. Teste os modelos antes de assinar.";
+  if (!isPrimaryPlanSlug(product.slug)) return product.description;
+  return "Plano mensal ou anual para site mais simples ou com banco de dados — incluindo modelos prontos de cardápio digital e loja virtual com painel de gestão.";
 }

@@ -1,4 +1,10 @@
-import { FALLBACK_PRODUCTS, isSupabaseConfigured } from "@/lib/catalog-fallback";
+import {
+  FALLBACK_PRODUCTS,
+  LEGACY_PLAN_SLUGS,
+  PRIMARY_PLAN_SLUG,
+  isPrimaryPlanSlug,
+  isSupabaseConfigured,
+} from "@/lib/catalog-fallback";
 import type {
   ProductWithPlans,
   SubscriptionWithDetails,
@@ -21,6 +27,21 @@ function sortPlans<T extends { active: boolean; price_cents: number }>(
     .sort((a, b) => a.price_cents - b.price_cents);
 }
 
+/**
+ * Normaliza o produto principal caso o banco ainda esteja com o slug/nome
+ * antigo ("gestao-pro" / "Gestão Pro") antes de rodar a migração 006.
+ */
+function normalizeProduct<T extends { slug: string; name: string }>(
+  product: T,
+): T {
+  if (!isPrimaryPlanSlug(product.slug)) return product;
+  return {
+    ...product,
+    slug: PRIMARY_PLAN_SLUG,
+    name: "Planos WebPulse",
+  };
+}
+
 export async function getActiveProducts(): Promise<ProductWithPlans[]> {
   if (!isSupabaseConfigured()) return FALLBACK_PRODUCTS;
 
@@ -39,17 +60,25 @@ export async function getActiveProducts(): Promise<ProductWithPlans[]> {
 
   if (!products?.length) return FALLBACK_PRODUCTS;
 
-  return products.map((p) => ({
-    ...p,
-    plans: sortPlans(p.plans ?? []),
-  })) as ProductWithPlans[];
+  return products.map((p) =>
+    normalizeProduct({
+      ...p,
+      plans: sortPlans(p.plans ?? []),
+    } as ProductWithPlans),
+  );
 }
 
 export async function getProductBySlug(
   slug: string,
 ): Promise<ProductWithPlans | null> {
+  const lookupSlugs = isPrimaryPlanSlug(slug)
+    ? [PRIMARY_PLAN_SLUG, ...LEGACY_PLAN_SLUGS]
+    : [slug];
+
   if (!isSupabaseConfigured()) {
-    return FALLBACK_PRODUCTS.find((p) => p.slug === slug) ?? null;
+    return (
+      FALLBACK_PRODUCTS.find((p) => lookupSlugs.includes(p.slug)) ?? null
+    );
   }
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -57,19 +86,23 @@ export async function getProductBySlug(
   const { data, error } = await supabase
     .from("products")
     .select(`${PUBLIC_PRODUCT_COLUMNS}, plans(*)`)
-    .eq("slug", slug)
+    .in("slug", lookupSlugs)
     .eq("active", true)
+    .order("created_at", { ascending: true })
+    .limit(1)
     .maybeSingle();
 
   if (error || !data) {
     if (error) console.error("getProductBySlug", error.message);
-    return FALLBACK_PRODUCTS.find((p) => p.slug === slug) ?? null;
+    return (
+      FALLBACK_PRODUCTS.find((p) => lookupSlugs.includes(p.slug)) ?? null
+    );
   }
 
-  return {
+  return normalizeProduct({
     ...data,
     plans: sortPlans(data.plans ?? []),
-  } as ProductWithPlans;
+  } as ProductWithPlans);
 }
 
 /**
@@ -119,5 +152,15 @@ export async function getUserSubscriptions(
     return [];
   }
 
-  return (data ?? []) as SubscriptionWithDetails[];
+  return ((data ?? []) as SubscriptionWithDetails[]).map((sub) =>
+    sub.plan?.product
+      ? {
+          ...sub,
+          plan: {
+            ...sub.plan,
+            product: normalizeProduct(sub.plan.product),
+          },
+        }
+      : sub,
+  );
 }

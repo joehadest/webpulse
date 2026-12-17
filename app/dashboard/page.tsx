@@ -97,7 +97,9 @@ function WhatsAppLink({ href, children }: { href: string; children: ReactNode })
 }
 
 const quoteTitle = (quote: ProjectQuote) =>
-  quote.project_type === "landing" ? "Landing / site" : "Sistema com banco";
+  quote.project_type === "landing"
+    ? "Planos WebPulse · Site simples"
+    : "Planos WebPulse · Com banco de dados";
 
 /** Site pago à vista: manutenção grátis por 6 meses, depois avulsa. */
 const isUpfront = (quote: ProjectQuote) => quote.setup_cents > 0;
@@ -431,9 +433,9 @@ export default async function DashboardPage({
               <EmptyState
                 icon={Layers}
                 title="Nenhuma assinatura"
-                body="Sistemas prontos para usar, com pagamento mensal ou anual pelo Mercado Pago."
+                body="Planos WebPulse mensal ou anual para site mais simples ou com banco de dados, pelo Mercado Pago."
                 href="/loja"
-                cta="Conhecer os sistemas"
+                cta="Ver Planos WebPulse"
               />
             ) : (
               <ul className="mt-5 space-y-4">

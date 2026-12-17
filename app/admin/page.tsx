@@ -7,6 +7,7 @@ import { SiteChrome } from "@/components/site-chrome";
 import { BriefingList } from "@/components/quote/briefing-list";
 import { requireAdmin } from "@/lib/admin";
 import { formatBRL, intervalLabel } from "@/lib/catalog";
+import { isPrimaryPlanSlug } from "@/lib/catalog-fallback";
 import { refCode } from "@/lib/payment-contact";
 import {
   billingOf,
@@ -102,7 +103,9 @@ function clientWhatsapp(raw: string | null | undefined, message: string) {
   return `https://wa.me/${full}?text=${encodeURIComponent(message)}`;
 }
 
-type SubRow = Subscription & { plan: (Plan & { product: Pick<Product, "name"> | null }) | null };
+type SubRow = Subscription & {
+  plan: (Plan & { product: Pick<Product, "name" | "slug"> | null }) | null;
+};
 
 export default async function AdminPage({
   searchParams: query,
@@ -117,7 +120,7 @@ export default async function AdminPage({
     admin.from("project_quotes").select("*").order("created_at", { ascending: false }).limit(300),
     admin
       .from("subscriptions")
-      .select("*, plan:plans(*, product:products(name))")
+      .select("*, plan:plans(*, product:products(name, slug))")
       .order("created_at", { ascending: false })
       .limit(300),
     admin.auth.admin.listUsers({ perPage: 1000 }),
@@ -231,7 +234,10 @@ export default async function AdminPage({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="font-display text-lg font-semibold tracking-tight text-1">
-                            {name} · {quote.project_type === "landing" ? "Landing / site" : "Sistema com banco"}
+                            {name} ·{" "}
+                            {quote.project_type === "landing"
+                              ? "Planos WebPulse · Site simples"
+                              : "Planos WebPulse · Com banco de dados"}
                           </h3>
                           <p className="mono mt-1 text-xs text-3">
                             {ref} · {formatDate(quote.created_at)}
@@ -333,7 +339,11 @@ export default async function AdminPage({
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-medium text-1">
-                            {sub.plan?.product?.name ?? "Produto"} · plano {sub.plan?.name}
+                            {sub.plan?.product?.slug &&
+                            isPrimaryPlanSlug(sub.plan.product.slug)
+                              ? "Planos WebPulse"
+                              : (sub.plan?.product?.name ?? "Produto")}{" "}
+                            · plano {sub.plan?.name}
                           </p>
                           <p className="mono mt-1 break-all text-xs text-3">
                             {refCode(sub.id)} · {emailById.get(sub.user_id) ?? "—"}

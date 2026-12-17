@@ -1,15 +1,25 @@
 import type { ProductWithPlans } from "@/lib/database.types";
 
+export const PRIMARY_PLAN_SLUG = "planos-webpulse";
+export const LEGACY_PLAN_SLUGS = ["gestao-pro"] as const;
+
+export function isPrimaryPlanSlug(slug: string) {
+  return (
+    slug === PRIMARY_PLAN_SLUG ||
+    (LEGACY_PLAN_SLUGS as readonly string[]).includes(slug)
+  );
+}
+
 /** Catálogo local usado quando o Supabase ainda não está configurado. */
 export const FALLBACK_PRODUCTS: ProductWithPlans[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",
-    slug: "gestao-pro",
-    name: "Gestão Pro",
+    slug: PRIMARY_PLAN_SLUG,
+    name: "Planos WebPulse",
     description:
-      "Um sistema pronto para o seu negócio: cardápio digital ou loja virtual.",
+      "Plano mensal ou anual para site mais simples ou com banco de dados — incluindo modelos de cardápio digital e loja virtual com painel de gestão.",
     access_notes:
-      "Após a confirmação do Mercado Pago, o link do sistema aparece em /dashboard. Use o mesmo e-mail da conta WebPulse.",
+      "Após a confirmação do Mercado Pago, o acesso aparece em /dashboard. Use o mesmo e-mail da conta WebPulse.",
     active: true,
     created_at: new Date().toISOString(),
     plans: [

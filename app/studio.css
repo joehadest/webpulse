@@ -1,6 +1,11 @@
+@property --nav-t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 html:has(.landing) {
   background: #060911;
-  scroll-padding-top: 72px;
+  scroll-padding-top: 84px;
   scrollbar-color: #54647a #060911;
 }
 body:has(.landing dialog[open]) {

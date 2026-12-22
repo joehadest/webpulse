@@ -518,6 +518,15 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     work.el.style.setProperty("--reveal", reveal.toFixed(4));
     work.el.style.setProperty("--seam", (seamIn * seamOut).toFixed(4));
 
+    // Optical resonance for glass navigation synchronized with the 3D W energy beats.
+    const wPulse = clamp(
+      Math.max(take.pulse, take.cut * 0.72) * Math.min(1, take.intensity * 1.4),
+    );
+    const wPulseStr = wPulse.toFixed(3);
+    if (root.style.getPropertyValue("--w-pulse") !== wPulseStr) {
+      root.style.setProperty("--w-pulse", wPulseStr);
+    }
+
     return take;
   };
 }

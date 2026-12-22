@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import { ArrowUpRight, Menu, X, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useAccount } from "./account/account-chip";
@@ -16,20 +23,31 @@ const links = [
   ["sobre", "Sobre"],
   ["tecnologia", "Tecnologia"],
   ["faq", "Dúvidas"],
-];
+] as const;
+
 const contact = whatsappLink(
   "Olá! Vi o site da WebPulse e quero conversar sobre um projeto.",
 );
 
 export function Navbar() {
   const account = useAccount();
+  const headerRef = useRef<HTMLElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef(new Map<string, HTMLAnchorElement>());
   const dialog = useRef<HTMLDialogElement>(null);
+
   const [section, setSection] = useState("hero");
   const [scrolled, setScrolled] = useState(false);
+  const [pillReady, setPillReady] = useState(false);
 
   useEffect(() => {
     const ids = [...links.map(([id]) => id), "contato"];
-    function sync() {
+    let raf = 0;
+
+    function update() {
+      raf = 0;
+      const y = window.scrollY;
       const current = ids.findLast((id) => {
         const element = document.getElementById(id);
         return (
@@ -37,19 +55,89 @@ export function Navbar() {
         );
       });
       setSection(current ?? "hero");
-      setScrolled(window.scrollY > 20);
+      setScrolled((prev) => (prev ? y > 12 : y > 28));
+
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      const progress = Math.min(1, Math.max(0, y / maxScroll));
+      headerRef.current?.style.setProperty(
+        "--scroll-progress",
+        progress.toFixed(4),
+      );
     }
-    const resize = new ResizeObserver(sync);
+
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+
+    const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
     return () => {
+      cancelAnimationFrame(raf);
       resize.disconnect();
-      window.removeEventListener("scroll", sync);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, []);
 
-  const navigation = links.map(([id, label]) => (
+  const syncPill = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const active = linkRefs.current.get(section);
+    if (!active || active.offsetWidth === 0) {
+      nav.style.setProperty("--pill-o", "0");
+      return;
+    }
+    nav.style.setProperty("--pill-x", `${active.offsetLeft}px`);
+    nav.style.setProperty("--pill-w", `${active.offsetWidth}px`);
+    nav.style.setProperty("--pill-o", "1");
+  }, [section]);
+
+  useLayoutEffect(() => {
+    syncPill();
+    if (!pillReady) {
+      const id = requestAnimationFrame(() => setPillReady(true));
+      return () => cancelAnimationFrame(id);
+    }
+  }, [syncPill, pillReady]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const observer = new ResizeObserver(syncPill);
+    observer.observe(nav);
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) syncPill();
+    });
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [syncPill]);
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse") return;
+    const row = rowRef.current;
+    if (!row) return;
+    const rect = row.getBoundingClientRect();
+    row.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+    row.style.setProperty("--my", `${(event.clientY - rect.top).toFixed(1)}px`);
+    row.dataset.hover = "true";
+  }
+
+  function handlePointerLeave() {
+    const row = rowRef.current;
+    if (!row) return;
+    delete row.dataset.hover;
+  }
+
+  const sheetNavigation = links.map(([id, label]) => (
     <a
       key={id}
       href={"#" + id}
@@ -58,6 +146,7 @@ export function Navbar() {
       {label}
     </a>
   ));
+
   const profile = (
     <Link
       href={account ? "/conta" : "/login?next=/conta"}
@@ -74,7 +163,7 @@ export function Navbar() {
         </>
       ) : (
         <>
-          <UserRound size={18} strokeWidth={1.8} aria-hidden />
+          <UserRound size={17} strokeWidth={1.8} aria-hidden />
           Entrar
         </>
       )}
@@ -82,14 +171,49 @@ export function Navbar() {
   );
 
   return (
-    <header className={styles.bar} data-scrolled={scrolled}>
-      <div className={`landing-wrap ${styles.row}`}>
-        <a href="#top" className="landing-brand" aria-label="WebPulse, início">
+    <header ref={headerRef} className={styles.bar} data-scrolled={scrolled}>
+      <div
+        ref={rowRef}
+        className={`landing-wrap ${styles.row}`}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+      >
+        <span className={styles.glass} aria-hidden="true" />
+        <span className={styles.spotlight} aria-hidden="true" />
+        <span className={styles.progressTrack} aria-hidden="true">
+          <span className={styles.progressFill} />
+        </span>
+
+        <a
+          href="#top"
+          className={`landing-brand ${styles.brand}`}
+          aria-label="WebPulse, início"
+        >
           WebPulse
         </a>
-        <nav aria-label="Principal" className={styles.links}>
-          {navigation}
+
+        <nav
+          ref={navRef}
+          aria-label="Principal"
+          className={styles.links}
+          data-pill-ready={pillReady}
+        >
+          <span className={styles.pill} aria-hidden="true" />
+          {links.map(([id, label]) => (
+            <a
+              key={id}
+              ref={(node) => {
+                if (node) linkRefs.current.set(id, node);
+                else linkRefs.current.delete(id);
+              }}
+              href={"#" + id}
+              aria-current={id === section ? "location" : undefined}
+            >
+              {label}
+            </a>
+          ))}
         </nav>
+
         <div className={styles.actions}>
           {profile}
           <a
@@ -98,20 +222,25 @@ export function Navbar() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Fale conosco <ArrowUpRight size={18} aria-hidden />
+            Fale conosco <ArrowUpRight size={17} aria-hidden />
           </a>
           <button
             className={styles.open}
             aria-label="Abrir menu"
             aria-haspopup="dialog"
-            onClick={() => dialog.current?.showModal()}
+            onClick={(event) => {
+              dialog.current?.showModal();
+              if (event.detail > 0) dialog.current?.focus();
+            }}
           >
-            <Menu size={24} />
+            <Menu size={22} />
           </button>
         </div>
       </div>
+
       <dialog
         ref={dialog}
+        tabIndex={-1}
         className={styles.sheet}
         aria-label="Menu"
         onClick={(event) => {
@@ -122,8 +251,8 @@ export function Navbar() {
             dialog.current?.close();
         }}
       >
-        <div>
-          <div className={styles.row}>
+        <div className={styles.sheetInner}>
+          <div className={styles.sheetHeader}>
             <a className="landing-brand" href="#top">
               WebPulse
             </a>
@@ -131,15 +260,25 @@ export function Navbar() {
               aria-label="Fechar menu"
               onClick={() => dialog.current?.close()}
             >
-              <X />
+              <X size={22} />
             </button>
           </div>
           <nav aria-label="Seções">
-            {navigation}
+            {sheetNavigation}
             <a href="#sistemas">Planos WebPulse</a>
             <a href="#contato">Orçamento</a>
           </nav>
-          {profile}
+          <div className={styles.sheetFooter}>
+            {profile}
+            <a
+              className={styles.sheetTalk}
+              href={contact}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Fale conosco <ArrowUpRight size={17} aria-hidden />
+            </a>
+          </div>
         </div>
       </dialog>
     </header>

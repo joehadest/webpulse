@@ -224,6 +224,7 @@ export function PulseScene() {
       dialogs.disconnect();
       release();
       root.removeAttribute("data-motion");
+      root.style.removeProperty("--w-pulse");
       window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);

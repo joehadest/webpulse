@@ -18,32 +18,27 @@
 .pulse-live .pulse-stage {
   visibility: visible;
 }
-.intro-poster,
 .outro-art {
   background: url("/3d/pulse.webp") center/contain no-repeat;
 }
 .intro-poster {
-  width: min(46vw, 77svh, 810px);
+  width: min(78vw, 65svh, 900px);
   aspect-ratio: 1;
-  position: absolute;
-  left: calc(50% + min(23.6vw, 404px));
-  top: 48%;
-  transform: translate(-50%, -50%);
-  background-size: 125%;
+  background:
+    url("/3d/pulse.webp") center / 124% no-repeat,
+    radial-gradient(ellipse 44% 8% at 50% 90%, #1663a455, transparent);
 }
 .intro::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -2;
-  background:
-    radial-gradient(
-      ellipse 45% 64% at 78% 43%,
-      #13426977,
-      #0a213941 53%,
-      transparent 98%
-    ),
-    linear-gradient(125deg, #090e16, transparent 54%);
+  background: radial-gradient(
+    ellipse 58% 64% at 50% 48%,
+    #10274080,
+    #0a142433 58%,
+    transparent 82%
+  );
 }
 .pulse-live :is(.intro-poster, .outro-art) {
   background: none;
@@ -62,37 +57,6 @@
   background: url(/3d/pulse-engineering.webp) right center/47% auto no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .landing[data-motion] .scroll-track::after {
-    animation: track 2.6s ease-in-out infinite;
-  }
-  .intro-label .pulse-trace {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    animation: pulse-draw 1.35s var(--ease-out) 0.1s backwards;
-  }
-  .intro-label,
-  .intro-lead,
-  .intro-actions {
-    animation: arrival 0.88s var(--ease-soft) backwards;
-  }
-  .hero-line > span {
-    animation: line-rise 0.96s var(--ease-out) 0.12s backwards;
-  }
-  .hero-line:nth-child(2) > span {
-    animation-delay: 0.22s;
-  }
-  .intro-lead {
-    animation-delay: 0.3s;
-  }
-  .intro-actions {
-    animation-delay: 0.38s;
-  }
-  .landing[data-motion] .intro-copy {
-    translate: 0 calc(var(--leave, 0) * -10vh);
-    scale: calc(1 - var(--leave, 0) * 0.035);
-    opacity: calc(1 - var(--leave, 0));
-    transform-origin: left center;
-  }
   .landing[data-motion]
     :is([data-service], .assembly-intro, .tech-feature, #faq, #sistemas)
     .landing-heading {
@@ -143,49 +107,8 @@
     );
     filter: brightness(calc(0.95 + var(--outro, 1) * 0.14));
   }
-  @keyframes track {
-    0% {
-      transform: translateY(-110%);
-    }
-    75%,
-    100% {
-      transform: translateY(170%);
-    }
-  }
-  @keyframes pulse-draw {
-    from {
-      stroke-dashoffset: 1;
-      opacity: 0.2;
-    }
-  }
-  @keyframes line-rise {
-    from {
-      transform: translateY(108%);
-      opacity: 0.01;
-    }
-  }
-  @keyframes arrival {
-    from {
-      transform: translateY(22px);
-      opacity: 0;
-    }
-  }
 }
 @media (max-width: 800px) {
-  .intro-poster {
-    position: static;
-    margin: auto;
-    transform: none;
-    width: min(82vw, 40svh, 430px);
-    align-self: center;
-  }
-  .intro::before {
-    background: radial-gradient(
-      ellipse 70% 48% at 57% 66%,
-      #12355370,
-      transparent
-    );
-  }
   .pulse-live :is(.services, .assembly) {
     mask-image: linear-gradient(
       transparent var(--edge, -10svh),
@@ -244,14 +167,6 @@
     transition: none !important;
   }
 }
-.landing[data-motion] .intro-bottom {
-  opacity: calc(1 - var(--leave, 0));
-}
-.landing[data-motion] .intro-bottom:focus-within,
-.landing[data-motion] .intro-copy:focus-within {
-  opacity: 1;
-}
-.intro h1,
 .landing-heading {
   word-spacing: 0.035em;
 }
@@ -262,9 +177,6 @@
       black 47%,
       rgb(0 0 0 / calc(1 - var(--guard, 0) * 0.94)) 59%
     );
-  }
-  .intro-poster {
-    left: calc(50% + min(23.6vw, 404px));
   }
   .pulse-live .tech-strip {
     position: relative;

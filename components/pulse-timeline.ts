@@ -96,9 +96,31 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   const services = collection("[data-service]"),
     steps = collection("[data-step]");
 
-  const copy = find(".intro-copy"),
-    art = find(".pulse-stage"),
-    bottom = find(".intro-bottom");
+  const art = find(".pulse-stage");
+
+  // Match the poster while the other sections finish rendering. The small
+  // horizontal offset compensates for the taller right stroke in perspective.
+  const opening: Shot = {
+    at: 0,
+    x: hero?.x ?? w / 2,
+    y: hero?.center ?? h / 2,
+    size: hero?.width ?? Math.min(w, h) * 0.6,
+    pitch: -0.2,
+    yaw: -0.48,
+    roll: 0.075,
+    distance: 12.4,
+    fx: 0.11,
+    fy: 0.16,
+    fz: 0,
+    spread: 0,
+    join: 0,
+    select: -2,
+    room: 0.72,
+    intensity: 1,
+    wire: 0,
+    cut: 0,
+    pulse: 0,
+  };
 
   if (
     !hero ||
@@ -116,28 +138,7 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     services.length < 3 ||
     steps.length < 4
   ) {
-    const fallback: Shot = {
-      at: 0,
-      x: w * 0.5,
-      y: h * 0.5,
-      size: Math.min(w, h) * 0.6,
-      pitch: -0.235,
-      yaw: -0.56,
-      roll: 0.11,
-      distance: 11.7,
-      fx: 0,
-      fy: 0.16,
-      fz: 0,
-      spread: 0,
-      join: 0,
-      select: -2,
-      room: 1,
-      intensity: 1,
-      wire: 0,
-      cut: 0,
-      pulse: 0,
-    };
-    return () => fallback;
+    return () => opening;
   }
 
   const max = Math.max(1, root.getBoundingClientRect().bottom + scrollY - h);
@@ -147,7 +148,10 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   const size = phone
     ? Math.min(w * 0.78, h * 0.4)
     : Math.min(width * 0.46, h * 0.78);
-  const sy = h * (phone ? 0.295 : 0.52);
+  // Keep the open layers below the fixed header on short screens.
+  const serviceTop = Math.min(84, h * 0.23);
+  const sy = phone ? (serviceTop + h * 0.5) / 2 : h * 0.52;
+  const serviceSize = Math.min(size, (sy - serviceTop) * 1.8);
   const sx = phone ? w * 0.5 : left;
   const ax = phone ? w * 0.5 : right;
   const ay = h * (phone ? 0.28 : 0.53);
@@ -176,7 +180,7 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   const techEntry = Math.max(beats[3] + 40, tech.top - h * 0.42);
   const techCruise = Math.max(techEntry + 40, tech.center - h * 0.44);
 
-  const shots: Shot[] = [];
+  const shots: Shot[] = [opening];
 
   // "size" is the projected span of the 6.624 unit wide source at the focus plane.
   function shot(
@@ -212,37 +216,16 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     });
   }
 
-  // 01 — HERO & DIAGONAL MACRO JOURNEY
-  shot(0, hero.x, hero.center, hero.width, [-0.235, -0.56, 0.11, 11.7], {
-    room: 1,
-  });
-  shot(
-    first * 0.24,
-    hero.x,
-    hero.center - h * 0.12,
-    hero.width * 1.18,
-    [-0.21, -0.69, 0.16, 9.8],
-    { room: 0.48, fx: 0.65, fy: 0.08 },
-  );
-  shot(
-    first * 0.6,
-    phone ? w * 0.5 : w * 0.39,
-    h * 0.48,
-    Math.max(w * 1.4, h * 1.62),
-    [-0.29, -0.82, 0.28, 3.85],
-    { fx: 2.18, fy: 0.08, fz: 0.31, spread: 0.14, pulse: 0.95 },
-  );
-
-  // 02 — SERVIÇOS (EXPLODED LAYERS + INDIVIDUAL ILLUMINATION)
-  shot(first, sx, sy, size, [-0.25, -0.98, 0.22, 12.9], {
+  // 01–02 — Keep the W in frame as it opens into the service layers.
+  shot(first, sx, sy, serviceSize, [-0.25, -0.98, 0.22, 12.9], {
     spread: 0.88,
     select: 0,
   });
-  shot(marks[1], sx, sy, size * 0.96, [0.22, -1.24, -0.18, 11.9], {
+  shot(marks[1], sx, sy, serviceSize * 0.96, [0.22, -1.24, -0.18, 11.9], {
     spread: 1.16,
     select: 1,
   });
-  shot(last, sx, sy, size * 0.9, [0.48, -1.06, -0.32, 10.4], {
+  shot(last, sx, sy, serviceSize * 0.9, [0.48, -1.06, -0.32, 10.4], {
     spread: 0.96,
     select: 2,
     wire: 0.56,
@@ -425,7 +408,6 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     quote,
     end,
   ];
-  const heroDiveAt = first * 0.6;
 
   return (scroll: number) => {
     const pos = clamp(scroll / Math.max(max, 1)) * max;
@@ -435,15 +417,10 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
       b = shots[index];
     const p = clamp((pos - a.at) / Math.max(1, b.at - a.at));
 
-    // Professional speed-ramping curves:
-    // 1. Cubic ramp through the portfolio canyon (startCut -> midPass -> match)
-    // 2. Subtle accelerating dive into the Hero outer diagonal
-    // 3. Smooth architectural dolly everywhere else.
+    // Reserve the rapid camera move for the transition into the portfolio.
     let t: number;
     if (a.at >= startCut - 0.5 && b.at <= match + 0.5) {
       t = a.at < midPass - 0.5 ? p * p * p : 1 - Math.pow(1 - p, 3);
-    } else if (a.at > 0 && b.at <= heroDiveAt + 0.5) {
-      t = p * p * (2 - p) * 0.35 + p * p * 0.65;
     } else {
       t = gate(p, 0, 1);
     }
@@ -452,12 +429,6 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     if (pos >= match && pos <= exit) take.y = screen.top - pos;
 
     // Synchronized DOM progress variables.
-    const intro = gate(pos, 0, first * 0.46);
-    copy?.style.setProperty("--leave", intro.toFixed(4));
-    bottom?.style.setProperty(
-      "--leave",
-      gate(pos, 0, h * (phone ? 0.12 : 0.34)).toFixed(4),
-    );
     signature.el.style.setProperty(
       "--outro",
       gate(pos, max - h * 0.4, max).toFixed(4),

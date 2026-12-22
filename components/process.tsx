@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { whatsappLink } from "@/lib/site-config";
+import { Showreel } from "./showreel";
 
 const steps = [
   [
@@ -38,14 +39,17 @@ export function Process() {
           Na WebPulse, você fala direto com quem desenha as telas e escreve o
           código.
         </p>
-        <a
-          className="landing-link"
-          href={whatsappLink("Olá! Quero contar minha ideia para a WebPulse.")}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Conversar com a equipe <ArrowUpRight size={18} aria-hidden />
-        </a>
+        <div className="assembly-actions">
+          <a
+            className="landing-link"
+            href={whatsappLink("Olá! Quero contar minha ideia para a WebPulse.")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Conversar com a equipe <ArrowUpRight size={18} aria-hidden />
+          </a>
+          <Showreel />
+        </div>
       </div>
       <ol id="processo" className="assembly-steps">
         {steps.map(([title, component, text], i) => (

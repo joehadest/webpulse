@@ -11,7 +11,8 @@ Rode `blender -b --factory-startup -noaudio -P scripts/pulse-camera.py -- /tmp/p
 - A projeção usa a largura original de 6,624 unidades do modelo. A diagonal externa percorre 52 por 114 unidades no desenho da marca. Na entrada do portfólio, o eixo horizontal acompanha essa diagonal e o centro de LightA encontra o topo do elemento `[data-screen]`.
 - A montagem prende os grupos de trás para a frente. Com as quatro etapas concluídas, cada malha volta à sua profundidade original. Os pulsos usam as coordenadas locais do material.
 - O passe de composição resolve o reflexo no piso, a luz do núcleo e o desfoque de movimento no mesmo contexto WebGL. A resolução se adapta ao tamanho da tela e ao tempo dos quadros.
-- Movimento reduzido, economia de dados ou falha no WebGL usam vistas estáticas. A pausa manual fica ao lado do filme. O orçamento continua acessível pela âncora `#contato`.
+- Na abertura, o W ocupa o centro da tela. A primeira rolagem separa as camadas do modelo e abre espaço para os serviços. A seta leva a `#servicos` e o controle de pausa fica no canto inferior direito.
+- Movimento reduzido, economia de dados ou falha no WebGL usam vistas estáticas. O filme fica em “Sobre a WebPulse” e o orçamento continua acessível pelo menu e pela âncora `#contato`.
 
 ## Vídeo sob demanda
 

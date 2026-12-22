@@ -201,7 +201,7 @@ export async function createPulse(
       wire.value = t.wire;
       lightShift.value =
         0.072 * Math.sin(clock * 0.66) +
-        0.58 * (1 - open) * t.room +
+        (0.58 * (1 - open) + px * 0.28 - py * 0.1) * t.room +
         t.wire * 0.16 +
         t.pulse * 0.12 * Math.sin(clock * 1.15);
 
@@ -261,7 +261,7 @@ export async function createPulse(
           : 0;
 
         mesh.material.uniforms.brightness.value = mix(
-          1,
+          1 - 0.2 * t.room,
           0.28 + lit * 0.88,
           solo,
         );

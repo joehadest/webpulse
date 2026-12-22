@@ -483,6 +483,41 @@
   font-weight: 600;
 }
 
+/* A marca em 3D ocupa o centro da abertura. O menu completo volta na rolagem. */
+.bar[data-scrolled="false"] .brand::before,
+.bar[data-scrolled="false"] .links,
+.bar[data-scrolled="false"] .actions .profile {
+  display: none;
+}
+.bar[data-scrolled="false"] .brand {
+  font-size: clamp(21px, 1.65vw, 29px);
+}
+.bar[data-scrolled="false"] .talk {
+  background: none;
+  box-shadow: none;
+  border-color: transparent;
+  color: #c5d1de;
+  padding-inline: 0;
+  gap: 0.45em;
+}
+.bar[data-scrolled="false"] .talk:hover {
+  color: white;
+}
+.bar[data-scrolled="false"] .open {
+  display: grid;
+  margin-inline-start: clamp(4px, 0.7vw, 14px);
+}
+
+@media (min-width: 1121px) {
+  .sheet {
+    width: 380px;
+    margin-right: max(var(--margin), (100% - 1520px) / 2);
+  }
+  .sheetHeader a {
+    font-size: 24px;
+  }
+}
+
 @media (max-width: 1120px) {
   .links {
     display: none;
@@ -542,6 +577,9 @@
 }
 
 @media (max-width: 365px) {
+  .brand::before {
+    display: none;
+  }
   .talk {
     padding-inline: 10px;
   }

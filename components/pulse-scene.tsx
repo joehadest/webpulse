@@ -46,16 +46,17 @@ export function PulseScene() {
     let timeline: ReturnType<typeof makeTimeline> | undefined;
     let take: ReturnType<ReturnType<typeof makeTimeline>> | undefined;
 
-    const available = () =>
-      !dead && !paused && !reduced.matches && !nav.connection?.saveData;
+    const allowsMotion = () =>
+      !dead && !reduced.matches && !nav.connection?.saveData;
+    const available = () => allowsMotion() && !paused;
 
     function wake() {
-      if (!frame && available() && !dialog && !document.hidden)
+      if (studio && !frame && available() && !dialog && !document.hidden)
         frame = requestAnimationFrame(draw);
     }
 
     function measure() {
-      if (dead || !el || !root) return;
+      if (!studio || dead || !el || !root) return;
       timeline = makeTimeline(root, el);
       previousY = -1;
       wake();
@@ -130,10 +131,23 @@ export function PulseScene() {
       py = (event.clientY / innerHeight) * 2 - 1;
     }
 
+    function syncToggle() {
+      if (!button) return;
+      // A paused scene can lose its WebGL context and still needs a way to resume.
+      button.hidden = !allowsMotion() || (!studio && !paused);
+      button.toggleAttribute("data-paused", paused);
+      button.setAttribute(
+        "aria-label",
+        paused ? "Ativar animações" : "Pausar animações",
+      );
+    }
+
     function release() {
       root?.classList.remove("pulse-live");
+      root?.removeAttribute("data-motion");
       studio?.dispose();
       studio = undefined;
+      syncToggle();
     }
 
     async function init() {
@@ -145,7 +159,10 @@ export function PulseScene() {
           antialias: false,
           powerPreference: "default",
         });
-        if (!gl) return;
+        if (!gl) {
+          release();
+          return;
+        }
         const api = await import("./pulse-renderer");
         if (dead) return;
         const next = await api.createPulse(el, gl, small);
@@ -154,7 +171,8 @@ export function PulseScene() {
           return;
         }
         studio = next;
-        resize();
+        studio.resize(scale);
+        preference();
       } catch {
         release();
       } finally {
@@ -164,18 +182,11 @@ export function PulseScene() {
 
     function preference() {
       const show = available();
-      if (button) {
-        button.hidden = !!(reduced.matches || nav.connection?.saveData);
-        button.toggleAttribute("data-paused", paused);
-        button.setAttribute(
-          "aria-label",
-          paused ? "Ativar animações" : "Pausar animações",
-        );
-      }
+      syncToggle();
       root!.toggleAttribute("data-motion", show);
       if (show) {
-        measure();
-        void init();
+        if (studio) measure();
+        else void init();
       } else {
         root!.classList.remove("pulse-live");
       }
@@ -199,7 +210,7 @@ export function PulseScene() {
 
     const observer = new ResizeObserver(measure);
     for (const section of root.querySelectorAll(
-      ":scope > section,footer,[data-screen],.intro-copy",
+      ":scope > section,footer,[data-screen],.intro-poster",
     ))
       observer.observe(section);
 
@@ -223,7 +234,6 @@ export function PulseScene() {
       observer.disconnect();
       dialogs.disconnect();
       release();
-      root.removeAttribute("data-motion");
       root.style.removeProperty("--w-pulse");
       window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", resize);

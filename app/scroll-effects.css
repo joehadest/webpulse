@@ -13,9 +13,6 @@
   height: 100lvh;
   z-index: -1;
   visibility: hidden;
-  transform: translate3d(0, 0, 0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
 }
 .pulse-stage canvas {
   display: block;
@@ -68,7 +65,6 @@
     :is([data-service], .assembly-intro, .tech-feature, #faq, #sistemas)
     .landing-heading {
     translate: 0 calc((1 - var(--enter, 1)) * 38px);
-    letter-spacing: calc(-0.058em + (1 - var(--enter, 1)) * 0.025em);
   }
   .landing[data-motion] .service-copy {
     translate: 0 calc((0.5 - var(--travel, 0.5)) * 74px);
@@ -115,17 +111,22 @@
     filter: brightness(calc(0.95 + var(--outro, 1) * 0.14));
   }
 }
-@media (max-width: 800px) {
-  .pulse-live :is(.services, .assembly) {
-    -webkit-mask-image: linear-gradient(
-      transparent var(--edge, -10svh),
-      #000 calc(var(--edge, -10svh) + 9svh)
-    );
-    mask-image: linear-gradient(
-      transparent var(--edge, -10svh),
-      #000 calc(var(--edge, -10svh) + 9svh)
-    );
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .landing.pulse-live[data-motion] .service-copy {
+    opacity: calc((0.45 + var(--focus, 1) * 0.55) * var(--clear, 1));
   }
+  .landing.pulse-live[data-motion] .assembly-intro {
+    opacity: var(--clear, 1);
+  }
+  .landing.pulse-live[data-motion] .assembly li {
+    opacity: calc((0.48 + var(--focus, 1) * 0.52) * var(--clear, 1));
+  }
+  .landing.pulse-live[data-motion]
+    :is(.service-copy, .assembly-intro, .assembly li):focus-within {
+    opacity: 1;
+  }
+}
+@media (max-width: 800px) {
   .pulse-live .tech-feature > div {
     isolation: isolate;
     position: relative;

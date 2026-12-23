@@ -76,6 +76,9 @@
 .suite-bar nav a:not(.btn-ghost):hover {
   color: var(--accent);
 }
+.studio-shell {
+  overflow-x: clip;
+}
 .studio-shell .account-stage {
   overflow: clip;
 }

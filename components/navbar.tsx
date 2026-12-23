@@ -45,28 +45,45 @@ export function Navbar() {
     const ids = [...links.map(([id]) => id), "contato"];
     const coarse = window.matchMedia("(pointer: coarse)");
     let raf = 0;
+    let measureRaf = 0;
     let orientTimer = 0;
     let lastWidth = window.innerWidth;
     let stableHeight = window.innerHeight;
+    let cachedMaxScroll = 1;
+    let sectionTops: { id: string; top: number }[] = [];
     let lastProgress = "";
+
+    function measureLayout() {
+      const y = window.scrollY;
+      cachedMaxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - stableHeight,
+      );
+      const next: { id: string; top: number }[] = [];
+      for (const id of ids) {
+        const element = document.getElementById(id);
+        if (element) {
+          next.push({ id, top: element.getBoundingClientRect().top + y });
+        }
+      }
+      sectionTops = next;
+    }
 
     function update() {
       raf = 0;
       const y = Math.max(0, window.scrollY);
-      const current = ids.findLast((id) => {
-        const element = document.getElementById(id);
-        return (
-          element && element.getBoundingClientRect().top <= stableHeight * 0.33
-        );
-      });
-      setSection(current ?? "hero");
+      const cutoff = y + stableHeight * 0.33;
+      let current = "hero";
+      for (let i = sectionTops.length - 1; i >= 0; i--) {
+        if (sectionTops[i].top <= cutoff) {
+          current = sectionTops[i].id;
+          break;
+        }
+      }
+      setSection(current);
       setScrolled((prev) => (prev ? y > 16 : y > 48));
 
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - stableHeight,
-      );
-      const progress = Math.min(1, Math.max(0, y / maxScroll));
+      const progress = Math.min(1, Math.max(0, y / cachedMaxScroll));
       const progressStr = progress.toFixed(4);
       if (progressStr !== lastProgress) {
         lastProgress = progressStr;
@@ -76,6 +93,15 @@ export function Navbar() {
 
     function schedule() {
       if (!raf) raf = requestAnimationFrame(update);
+    }
+
+    function scheduleLayout() {
+      if (measureRaf) return;
+      measureRaf = requestAnimationFrame(() => {
+        measureRaf = 0;
+        measureLayout();
+        schedule();
+      });
     }
 
     function onResize() {
@@ -88,7 +114,7 @@ export function Navbar() {
       }
       lastWidth = nextWidth;
       stableHeight = nextHeight;
-      schedule();
+      scheduleLayout();
     }
 
     function onOrientation() {
@@ -96,18 +122,20 @@ export function Navbar() {
       orientTimer = window.setTimeout(() => {
         lastWidth = window.innerWidth;
         stableHeight = window.innerHeight;
-        schedule();
+        scheduleLayout();
       }, 180);
     }
 
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(scheduleLayout);
     resize.observe(document.body);
+    measureLayout();
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("orientationchange", onOrientation);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(measureRaf);
       window.clearTimeout(orientTimer);
       resize.disconnect();
       window.removeEventListener("scroll", schedule);
@@ -118,7 +146,7 @@ export function Navbar() {
 
   const syncPill = useCallback(() => {
     const nav = navRef.current;
-    if (!nav) return;
+    if (!nav || window.innerWidth <= 1120) return;
     const active = linkRefs.current.get(section);
     if (!active || active.offsetWidth === 0) {
       nav.style.setProperty("--pill-o", "0");

@@ -98,8 +98,16 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   const art = find(".pulse-stage");
   const header = find(":scope > header");
+  const varCache = new WeakMap<HTMLElement, Record<string, string>>();
   const setVar = (el: HTMLElement | null, prop: string, value: string) => {
-    if (el && el.style.getPropertyValue(prop) !== value) {
+    if (!el) return;
+    let cache = varCache.get(el);
+    if (!cache) {
+      cache = {};
+      varCache.set(el, cache);
+    }
+    if (cache[prop] !== value) {
+      cache[prop] = value;
       el.style.setProperty(prop, value);
     }
   };
@@ -403,6 +411,11 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   shots.sort((a, b) => a.at - b.at);
   const take = { ...shots[0] };
+  const clearTargets = [
+    ...services.map((s) => ({ ...s, low: 0.44, high: 0.72 })),
+    { ...about, low: 0.36, high: 0.62 },
+    ...steps.map((s) => ({ ...s, low: 0.36, high: 0.62 })),
+  ];
   const sections = [
     ...services,
     ...steps,
@@ -413,7 +426,7 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     faq,
     quote,
     end,
-  ];
+  ].map((section) => ({ ...section, lastTravel: "" }));
 
   return (scroll: number) => {
     const pos = clamp(scroll / Math.max(max, 1)) * max;
@@ -447,14 +460,16 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     setVar(assembly.el, "--assembly", clamp(take.join / 4).toFixed(4));
 
     // Protect readable text columns as the 3D optics sweep across viewport halves.
+    // On mobile, use per-item GPU opacity (--clear) instead of animating mask-image
+    // across multi-thousand-pixel sections (which stalls WebKit tile rasterization).
     if (phone) {
-      const centerStage = pos + h * 0.405;
-      for (const column of [assembly, offerings]) {
-        const edge = Math.max(
-          -h * 0.18,
-          Math.min(centerStage - column.top, column.height),
+      for (const item of clearTargets) {
+        const clear = gate(
+          item.bottom - pos,
+          h * item.low,
+          h * item.high,
         );
-        setVar(column.el, "--edge", edge.toFixed(1) + "px");
+        setVar(item.el, "--clear", clear.toFixed(3));
       }
     } else if (art) {
       const guard =
@@ -465,17 +480,18 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
     for (const section of sections) {
       const travel = clamp((pos + h - section.top) / (h + section.height));
-      const enter = gate(pos + h - section.top, 0, h * 0.36);
-      const focus =
-        1 -
-        gate(
-          Math.abs(section.center - pos - h * (phone ? 0.68 : 0.52)),
-          0,
-          h * 0.55,
-        );
-      const el = section.el;
       const travelStr = travel.toFixed(4);
-      if (el.style.getPropertyValue("--travel") !== travelStr) {
+      if (section.lastTravel !== travelStr) {
+        section.lastTravel = travelStr;
+        const enter = gate(pos + h - section.top, 0, h * 0.36);
+        const focus =
+          1 -
+          gate(
+            Math.abs(section.center - pos - h * (phone ? 0.68 : 0.52)),
+            0,
+            h * 0.55,
+          );
+        const el = section.el;
         el.style.setProperty("--enter", enter.toFixed(4));
         el.style.setProperty("--travel", travelStr);
         el.style.setProperty("--focus", focus.toFixed(4));

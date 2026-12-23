@@ -31,7 +31,10 @@ export function PulseScene() {
       dead = false,
       loading = false,
       paused = false,
-      dialog = false;
+      dialog = false,
+      live = false,
+      wasHidden = false,
+      dirty = false;
     let frame = 0,
       measureFrame = 0,
       orientTimer = 0,
@@ -40,8 +43,10 @@ export function PulseScene() {
       slow = 0,
       scale = 1,
       previousY = -1,
+      renderY = -1,
       velocity = 0,
       settle = 0;
+    let lastOpacity = "";
     let lastWinWidth = innerWidth,
       lastWinHeight = innerHeight,
       lastCanvasW = el.clientWidth,
@@ -52,10 +57,26 @@ export function PulseScene() {
       py = 0;
     let timeline: ReturnType<typeof makeTimeline> | undefined;
     let take: ReturnType<ReturnType<typeof makeTimeline>> | undefined;
+    const observedHeights = new WeakMap<Element, number>();
 
     const allowsMotion = () =>
       !dead && !reduced.matches && !nav.connection?.saveData;
     const available = () => allowsMotion() && !paused;
+
+    function setStageOpacity(intensity: number) {
+      const next = intensity.toFixed(3);
+      if (next !== lastOpacity) {
+        lastOpacity = next;
+        stage!.style.opacity = next;
+      }
+    }
+
+    function markLive() {
+      if (!live) {
+        live = true;
+        root!.classList.add("pulse-live");
+      }
+    }
 
     function wake() {
       if (studio && !frame && available() && !dialog && !document.hidden)
@@ -65,22 +86,38 @@ export function PulseScene() {
     function measure(forceRender = false) {
       if (!studio || dead || !el || !root) return;
       timeline = makeTimeline(root, el);
-      previousY = -1;
+      dirty = true;
       if (forceRender && available() && !dialog && !document.hidden) {
         const currentY = Math.max(0, scrollY);
-        take = timeline(currentY);
+        renderY = currentY;
         previousY = currentY;
-        stage!.style.opacity = String(take.intensity);
+        take = timeline(renderY);
+        dirty = false;
+        setStageOpacity(take.intensity);
         if (take.intensity >= 0.008) {
+          wasHidden = false;
           studio.render(take, clock, 0.016, x, y, 0);
-          root.classList.add("pulse-live");
+          markLive();
+        } else {
+          wasHidden = true;
         }
       }
       wake();
     }
 
-    function scheduleMeasure() {
-      if (measureFrame || dead) return;
+    function scheduleMeasure(entries: ResizeObserverEntry[]) {
+      let changed = false;
+      for (const entry of entries) {
+        const nextH = entry.contentRect.height;
+        const prevH = observedHeights.get(entry.target);
+        if (prevH === undefined) {
+          observedHeights.set(entry.target, nextH);
+        } else if (Math.abs(nextH - prevH) > 1) {
+          observedHeights.set(entry.target, nextH);
+          changed = true;
+        }
+      }
+      if (!changed || measureFrame || dead) return;
       measureFrame = requestAnimationFrame(() => {
         measureFrame = 0;
         measure(false);
@@ -135,7 +172,11 @@ export function PulseScene() {
       if (!available() || dialog || document.hidden || !timeline) return;
 
       const currentY = Math.max(0, scrollY);
-      const moving = currentY !== previousY;
+      if (renderY < 0) renderY = currentY;
+
+      const gap = currentY - renderY;
+      const chasing = Math.abs(gap) >= 0.5;
+      const moving = currentY !== previousY || chasing || dirty;
       const delta = last ? now - last : 16;
 
       // Run at full refresh rate while scrolling or settling motion blur; ease to ~33fps when idle.
@@ -147,25 +188,53 @@ export function PulseScene() {
       const dt = last ? Math.min(0.085, Math.max(0.004, delta * 0.001)) : 0.016;
 
       if (moving) {
-        const dy = previousY >= 0 ? currentY - previousY : 0;
-        velocity = mix(velocity, dy / dt, 0.55);
+        let step = 0;
+        if (chasing) {
+          // Keep match-cut razor-locked to [data-screen]; elsewhere glide smoothly
+          // across quantized iOS Safari scroll-IPC frames without stalling or jumping.
+          const cutLock = take ? take.cut : 0;
+          const follow =
+            cutLock > 0.85
+              ? 1
+              : 1 - Math.exp(-dt * (34 + cutLock * 60));
+          step = gap * follow;
+          renderY += step;
+          if (Math.abs(currentY - renderY) < 0.5) renderY = currentY;
+        } else {
+          renderY = currentY;
+        }
+        velocity = mix(velocity, step / dt, 0.35);
         settle = 0.36;
-        take = timeline(currentY);
+        take = timeline(renderY);
         previousY = currentY;
-        stage!.style.opacity = String(take.intensity);
+        dirty = false;
+        setStageOpacity(take.intensity);
       } else {
+        renderY = currentY;
         velocity *= Math.exp(-dt * 12);
         if (Math.abs(velocity) < 6) velocity = 0;
         settle = Math.max(0, settle - dt);
         if (!take) {
-          take = timeline(currentY);
-          stage!.style.opacity = String(take.intensity);
+          take = timeline(renderY);
+          setStageOpacity(take.intensity);
         }
       }
 
       if (!studio || !take || take.intensity < 0.008) {
+        wasHidden = true;
+        velocity = 0;
         last = 0;
+        if (Math.abs(currentY - renderY) >= 0.5) {
+          renderY = currentY;
+          dirty = true;
+          wake();
+        }
         return;
+      }
+
+      if (wasHidden) {
+        wasHidden = false;
+        studio.resetMotion();
       }
 
       if (last && moving && scale > 0.68) {
@@ -184,7 +253,7 @@ export function PulseScene() {
       y = mix(y, py, ease);
 
       studio.render(take, clock, dt, x, y, velocity);
-      root!.classList.add("pulse-live");
+      markLive();
       wake();
     }
 
@@ -206,6 +275,9 @@ export function PulseScene() {
     }
 
     function release() {
+      live = false;
+      wasHidden = false;
+      lastOpacity = "";
       root?.classList.remove("pulse-live");
       root?.removeAttribute("data-motion");
       studio?.dispose();
@@ -255,6 +327,7 @@ export function PulseScene() {
         if (studio) measure();
         else void init();
       } else {
+        live = false;
         root!.classList.remove("pulse-live");
       }
     }

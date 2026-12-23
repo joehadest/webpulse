@@ -73,7 +73,6 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
-    overflow-x: clip;
     background-color: var(--background);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -83,7 +82,6 @@
     background-color: var(--background);
     min-height: 100vh;
     min-height: 100svh;
-    overflow-x: clip;
     color: var(--text-1);
     text-rendering: optimizeLegibility;
     font-feature-settings: "ss01", "cv11";

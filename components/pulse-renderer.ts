@@ -143,8 +143,8 @@ export async function createPulse(
     const ratio =
       Math.min(
         devicePixelRatio,
-        small ? 1.55 : 1.75,
-        Math.sqrt((small ? 850000 : 2300000) / (nextWidth * nextHeight)),
+        small ? 1.45 : 1.75,
+        Math.sqrt((small ? 650000 : 2300000) / (nextWidth * nextHeight)),
       ) * scale;
     const w = Math.max(1, Math.round(nextWidth * ratio)),
       h = Math.max(1, Math.round(nextHeight * ratio));
@@ -164,15 +164,20 @@ export async function createPulse(
     bufferH = h;
     renderer.setSize(w, h, false);
     target.setSize(w, h);
+    resetMotion();
+    return true;
+  }
+
+  function resetMotion() {
     prevSize = 0;
     smoothVx = 0;
     smoothVy = 0;
     smoothBank = 0;
-    return true;
   }
 
   return {
     resize,
+    resetMotion,
     dispose() {
       for (const { mesh } of layers) {
         mesh.geometry.dispose();

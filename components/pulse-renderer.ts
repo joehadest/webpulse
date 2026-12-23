@@ -130,28 +130,45 @@ export async function createPulse(
 
   let width = 1,
     height = 1,
+    bufferW = 0,
+    bufferH = 0,
     prevSize = 0,
     smoothVx = 0,
     smoothVy = 0,
     smoothBank = 0;
 
   function resize(scale = 1) {
-    width = canvas.clientWidth || 1;
-    height = canvas.clientHeight || 1;
+    const nextWidth = canvas.clientWidth || 1;
+    const nextHeight = canvas.clientHeight || 1;
     const ratio =
       Math.min(
         devicePixelRatio,
         small ? 1.55 : 1.75,
-        Math.sqrt((small ? 850000 : 2300000) / (width * height)),
+        Math.sqrt((small ? 850000 : 2300000) / (nextWidth * nextHeight)),
       ) * scale;
-    const w = Math.max(1, Math.round(width * ratio)),
-      h = Math.max(1, Math.round(height * ratio));
+    const w = Math.max(1, Math.round(nextWidth * ratio)),
+      h = Math.max(1, Math.round(nextHeight * ratio));
+
+    if (
+      nextWidth === width &&
+      nextHeight === height &&
+      w === bufferW &&
+      h === bufferH
+    ) {
+      return false;
+    }
+
+    width = nextWidth;
+    height = nextHeight;
+    bufferW = w;
+    bufferH = h;
     renderer.setSize(w, h, false);
     target.setSize(w, h);
     prevSize = 0;
     smoothVx = 0;
     smoothVy = 0;
     smoothBank = 0;
+    return true;
   }
 
   return {

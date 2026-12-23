@@ -97,6 +97,12 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     steps = collection("[data-step]");
 
   const art = find(".pulse-stage");
+  const header = find(":scope > header");
+  const setVar = (el: HTMLElement | null, prop: string, value: string) => {
+    if (el && el.style.getPropertyValue(prop) !== value) {
+      el.style.setProperty(prop, value);
+    }
+  };
 
   // Match the poster while the other sections finish rendering. The small
   // horizontal offset compensates for the taller right stroke in perspective.
@@ -429,22 +435,16 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     if (pos >= match && pos <= exit) take.y = screen.top - pos;
 
     // Synchronized DOM progress variables.
-    signature.el.style.setProperty(
-      "--outro",
-      gate(pos, max - h * 0.4, max).toFixed(4),
-    );
+    setVar(signature.el, "--outro", gate(pos, max - h * 0.4, max).toFixed(4));
 
     // Gracefully clear .offer-extra right before the high-speed fly-through into Portfolio.
     if (offerExtra) {
       const extraLeave = gate(pos, startCut - h * 0.06, startCut + h * 0.24);
-      offerExtra.el.style.setProperty("--leave", extraLeave.toFixed(4));
+      setVar(offerExtra.el, "--leave", extraLeave.toFixed(4));
     }
 
     // Assembly rail progress synchronized with the 4-part back-to-front W lock-in.
-    assembly.el.style.setProperty(
-      "--assembly",
-      clamp(take.join / 4).toFixed(4),
-    );
+    setVar(assembly.el, "--assembly", clamp(take.join / 4).toFixed(4));
 
     // Protect readable text columns as the 3D optics sweep across viewport halves.
     if (phone) {
@@ -454,13 +454,13 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
           -h * 0.18,
           Math.min(centerStage - column.top, column.height),
         );
-        column.el.style.setProperty("--edge", edge.toFixed(1) + "px");
+        setVar(column.el, "--edge", edge.toFixed(1) + "px");
       }
     } else if (art) {
       const guard =
         gate(pos, first * 0.39, first * 0.58) *
         (1 - gate(pos, startCut, startCut + h * 0.24));
-      art.style.setProperty("--guard", guard.toFixed(4));
+      setVar(art, "--guard", guard.toFixed(4));
     }
 
     for (const section of sections) {
@@ -486,17 +486,15 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     const reveal = gate(pos, match - h * 0.05, exit - h * 0.07);
     const seamIn = gate(pos, match - h * 0.08, match + h * 0.02);
     const seamOut = 1 - gate(pos, match + h * 0.04, exit + h * 0.16);
-    work.el.style.setProperty("--reveal", reveal.toFixed(4));
-    work.el.style.setProperty("--seam", (seamIn * seamOut).toFixed(4));
+    setVar(work.el, "--reveal", reveal.toFixed(4));
+    setVar(work.el, "--seam", (seamIn * seamOut).toFixed(4));
 
     // Optical resonance for glass navigation synchronized with the 3D W energy beats.
+    // Scoped directly to <header> so style invalidation never cascades across .landing.
     const wPulse = clamp(
       Math.max(take.pulse, take.cut * 0.72) * Math.min(1, take.intensity * 1.4),
     );
-    const wPulseStr = wPulse.toFixed(3);
-    if (root.style.getPropertyValue("--w-pulse") !== wPulseStr) {
-      root.style.setProperty("--w-pulse", wPulseStr);
-    }
+    setVar(header, "--w-pulse", wPulse.toFixed(3));
 
     return take;
   };

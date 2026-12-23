@@ -206,7 +206,7 @@
    TROCA DE PÁGINA — template.tsx remonta a cada navegação
    ------------------------------------------------------------------------ */
 
-.page-transition {min-height:100vh; position:relative;}
+.page-transition {min-height:100vh; min-height:100svh; position:relative;}
 @media (prefers-reduced-motion:no-preference) {
  .page-transition {animation: page-enter .42s var(--ease-soft)}
 }

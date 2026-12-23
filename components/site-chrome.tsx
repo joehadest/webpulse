@@ -16,7 +16,7 @@ export function SiteChrome({
   profile?: Profile | null;
 }) {
   return (
-    <div className="studio-shell min-h-screen">
+    <div className="studio-shell min-h-[100svh]">
       <header className="suite-bar">
         <div className="shell flex items-center justify-between">
           <Link href="/" className="suite-brand" aria-label={siteConfig.name}>

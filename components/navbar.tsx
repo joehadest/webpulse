@@ -43,45 +43,76 @@ export function Navbar() {
 
   useEffect(() => {
     const ids = [...links.map(([id]) => id), "contato"];
+    const coarse = window.matchMedia("(pointer: coarse)");
     let raf = 0;
+    let orientTimer = 0;
+    let lastWidth = window.innerWidth;
+    let stableHeight = window.innerHeight;
+    let lastProgress = "";
 
     function update() {
       raf = 0;
-      const y = window.scrollY;
+      const y = Math.max(0, window.scrollY);
       const current = ids.findLast((id) => {
         const element = document.getElementById(id);
         return (
-          element && element.getBoundingClientRect().top <= innerHeight * 0.33
+          element && element.getBoundingClientRect().top <= stableHeight * 0.33
         );
       });
       setSection(current ?? "hero");
-      setScrolled((prev) => (prev ? y > 12 : y > 28));
+      setScrolled((prev) => (prev ? y > 16 : y > 48));
 
       const maxScroll = Math.max(
         1,
-        document.documentElement.scrollHeight - window.innerHeight,
+        document.documentElement.scrollHeight - stableHeight,
       );
       const progress = Math.min(1, Math.max(0, y / maxScroll));
-      headerRef.current?.style.setProperty(
-        "--scroll-progress",
-        progress.toFixed(4),
-      );
+      const progressStr = progress.toFixed(4);
+      if (progressStr !== lastProgress) {
+        lastProgress = progressStr;
+        headerRef.current?.style.setProperty("--scroll-progress", progressStr);
+      }
     }
 
     function schedule() {
       if (!raf) raf = requestAnimationFrame(update);
     }
 
+    function onResize() {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      const widthChanged = Math.abs(nextWidth - lastWidth) > 1;
+      if (!widthChanged && coarse.matches) {
+        // Ignore iOS Safari / mobile browser toolbar height-only resize deltas.
+        return;
+      }
+      lastWidth = nextWidth;
+      stableHeight = nextHeight;
+      schedule();
+    }
+
+    function onOrientation() {
+      window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(() => {
+        lastWidth = window.innerWidth;
+        stableHeight = window.innerHeight;
+        schedule();
+      }, 180);
+    }
+
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
     update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("orientationchange", onOrientation);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(orientTimer);
       resize.disconnect();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onOrientation);
     };
   }, []);
 

@@ -73,6 +73,7 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
+    overflow-x: clip;
     background-color: var(--background);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -81,6 +82,8 @@
   body {
     background-color: var(--background);
     min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: clip;
     color: var(--text-1);
     text-rendering: optimizeLegibility;
     font-feature-settings: "ss01", "cv11";
@@ -92,9 +95,16 @@
   body::after {
     content: "";
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
     z-index: 100;
     pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
     opacity: 0.035;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 200px 200px;
@@ -169,6 +179,15 @@
      destino ser calculado com as alturas reais. */
   .cv-off .cv-auto {
     content-visibility: visible;
+  }
+
+  /* No WebKit iOS, content-visibility: auto provoca recálculo de altura e
+     flicker ao rolar para cima (e ignora overflow-clip-margin). */
+  @supports (-webkit-touch-callout: none) {
+    .cv-auto {
+      content-visibility: visible;
+      contain-intrinsic-size: auto none;
+    }
   }
 
   .section-pad {
@@ -1063,8 +1082,9 @@
   /* Área do cliente (painel e perfil) */
   .account-stage {
     position: relative;
-    overflow: hidden;
-    min-height: calc(100dvh - 4rem);
+    overflow-x: clip;
+    min-height: calc(100vh - 4rem);
+    min-height: calc(100svh - 4rem);
   }
 
   .account-tabs {

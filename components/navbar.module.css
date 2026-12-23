@@ -1,5 +1,6 @@
 .bar {
   --nav-t: 0;
+  --nav-offset: 14px;
   --scroll-progress: 0;
   position: fixed;
   top: 0;
@@ -7,7 +8,10 @@
   right: 0;
   z-index: 35;
   pointer-events: none;
-  padding-top: calc(var(--nav-t) * 14px);
+  padding-top: env(safe-area-inset-top, 0px);
+  transform: translate3d(0, calc(var(--nav-t) * var(--nav-offset)), 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   transition: --nav-t 0.62s var(--ease-soft);
 }
 .bar[data-scrolled="true"] {
@@ -33,6 +37,9 @@
   --w1: min(calc(100% - 32px), 1080px);
   --h0: clamp(82px, 6.8vw, 106px);
   --h1: 64px;
+  --pl1: 22px;
+  --pr1: 9px;
+  --talk-h1: 46px;
   --mx: 50%;
   --my: 0px;
   position: relative;
@@ -40,8 +47,8 @@
   justify-content: space-between;
   width: calc(var(--w0) * (1 - var(--nav-t)) + var(--w1) * var(--nav-t));
   height: calc(var(--h0) * (1 - var(--nav-t)) + var(--h1) * var(--nav-t));
-  padding-left: calc(var(--nav-t) * 22px);
-  padding-right: calc(var(--nav-t) * 9px);
+  padding-left: calc(var(--nav-t) * var(--pl1));
+  padding-right: calc(var(--nav-t) * var(--pr1));
   border-radius: 999px;
   font-weight: 600;
   font-size: clamp(13.5px, 0.96vw, 15.5px);
@@ -64,11 +71,15 @@
   pointer-events: none;
   z-index: 0;
   opacity: var(--nav-t);
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   background: linear-gradient(
     180deg,
     rgb(14 26 46 / 0.52) 0%,
     rgb(6 11 22 / 0.44) 100%
   );
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(0.76);
   backdrop-filter: blur(22px) saturate(185%) brightness(0.76);
 }
 
@@ -372,12 +383,14 @@
     rgb(13 23 40 / 0.8) 0%,
     rgb(6 11 21 / 0.86) 100%
   );
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   backdrop-filter: blur(28px) saturate(180%);
   color: #f4f8ff;
-  margin: 12px auto 0;
+  margin: calc(env(safe-area-inset-top, 0px) + 12px) auto 0;
   width: min(calc(100% - 24px), 560px);
   max-width: none;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100svh - 24px - env(safe-area-inset-top, 0px));
   padding: 0;
   border: 1px solid rgb(196 230 255 / 0.22);
   border-radius: 26px;
@@ -407,6 +420,7 @@
 }
 .sheet::backdrop {
   background: rgb(4 10 22 / 0.58);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 .sheetInner {
@@ -526,14 +540,15 @@
     display: grid;
   }
   .bar {
-    padding-top: calc(var(--nav-t) * 10px);
+    --nav-offset: 10px;
   }
   .bar > .row {
     --w1: min(calc(100% - 24px), 780px);
     --h0: 76px;
     --h1: 58px;
-    padding-left: calc(var(--nav-t) * 18px);
-    padding-right: calc(var(--nav-t) * 8px);
+    --pl1: 18px;
+    --pr1: 8px;
+    --talk-h1: 42px;
   }
   .talk {
     height: calc(44px - var(--nav-t) * 2px);
@@ -551,8 +566,9 @@
     --w1: calc(100% - 20px);
     --h0: 68px;
     --h1: 54px;
-    padding-left: calc(var(--nav-t) * 15px);
-    padding-right: calc(var(--nav-t) * 7px);
+    --pl1: 15px;
+    --pr1: 7px;
+    --talk-h1: 38px;
   }
   .progressTrack {
     left: 24px;
@@ -585,5 +601,29 @@
   }
   .talk svg {
     display: none;
+  }
+}
+
+/* Touch / iOS WebKit: lock navbar geometry so transitions only animate
+   GPU transform/opacity, and avoid per-frame backdrop-filter resampling
+   over the fixed WebGL stage during Safari toolbar expand/collapse. */
+@media (hover: none), (pointer: coarse) {
+  .bar > .row {
+    width: var(--w1);
+    height: var(--h1);
+    padding-left: var(--pl1);
+    padding-right: var(--pr1);
+  }
+  .talk {
+    height: var(--talk-h1);
+  }
+  .glass {
+    background: linear-gradient(
+      180deg,
+      rgb(12 22 40 / 0.92) 0%,
+      rgb(6 11 22 / 0.95) 100%
+    );
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

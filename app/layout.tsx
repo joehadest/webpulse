@@ -99,6 +99,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#04070d",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 /** Ajuda o Google a mostrar o negócio como prestador de serviço nos resultados. */
@@ -138,7 +139,7 @@ export default function RootLayout({
         {/* Keep file-based icons and their content hashes, including Apple Touch. */}
         <link rel="mask-icon" href="/logo/pulse-mask.svg" color="#057da9" />
       </head>
-      <body className="font-sans antialiased bg-background min-h-screen">
+      <body className="font-sans antialiased bg-background min-h-[100svh]">
         <Atmosphere />
         {children}
         <script

@@ -17,6 +17,7 @@ export function PulseScene() {
 
     const button = root.querySelector<HTMLButtonElement>(".motion-toggle");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const coarse = matchMedia("(pointer: coarse)");
     const nav = navigator as Navigator & {
       connection?: { saveData: boolean };
       deviceMemory?: number;
@@ -32,6 +33,8 @@ export function PulseScene() {
       paused = false,
       dialog = false;
     let frame = 0,
+      measureFrame = 0,
+      orientTimer = 0,
       last = 0,
       clock = 0,
       slow = 0,
@@ -39,6 +42,10 @@ export function PulseScene() {
       previousY = -1,
       velocity = 0,
       settle = 0;
+    let lastWinWidth = innerWidth,
+      lastWinHeight = innerHeight,
+      lastCanvasW = el.clientWidth,
+      lastCanvasH = el.clientHeight;
     let x = 0,
       y = 0,
       px = 0,
@@ -55,23 +62,79 @@ export function PulseScene() {
         frame = requestAnimationFrame(draw);
     }
 
-    function measure() {
+    function measure(forceRender = false) {
       if (!studio || dead || !el || !root) return;
       timeline = makeTimeline(root, el);
       previousY = -1;
+      if (forceRender && available() && !dialog && !document.hidden) {
+        const currentY = Math.max(0, scrollY);
+        take = timeline(currentY);
+        previousY = currentY;
+        stage!.style.opacity = String(take.intensity);
+        if (take.intensity >= 0.008) {
+          studio.render(take, clock, 0.016, x, y, 0);
+          root.classList.add("pulse-live");
+        }
+      }
       wake();
     }
 
-    function resize() {
-      studio?.resize(scale);
-      measure();
+    function scheduleMeasure() {
+      if (measureFrame || dead) return;
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = 0;
+        measure(false);
+      });
+    }
+
+    function resize(force = false) {
+      if (dead || !el) return;
+      const nextWinWidth = innerWidth;
+      const nextWinHeight = innerHeight;
+      const nextCanvasW = el.clientWidth;
+      const nextCanvasH = el.clientHeight;
+      const widthChanged =
+        Math.abs(nextWinWidth - lastWinWidth) > 1 ||
+        Math.abs(nextCanvasW - lastCanvasW) > 1;
+      const heightDelta = Math.abs(nextWinHeight - lastWinHeight);
+
+      // On iOS Safari / mobile browsers, showing or hiding the native address
+      // bar fires window.resize changing only innerHeight. With .pulse-stage
+      // sized to 100lvh, skip reallocating the WebGL framebuffer & rebuilding
+      // the timeline unless width changed, orientation changed, or a desktop
+      // viewport height genuinely changed.
+      if (
+        !force &&
+        !widthChanged &&
+        (coarse.matches || nextCanvasH === lastCanvasH) &&
+        (nextCanvasH === lastCanvasH || heightDelta < 220)
+      ) {
+        return;
+      }
+
+      lastWinWidth = nextWinWidth;
+      lastWinHeight = nextWinHeight;
+      lastCanvasW = nextCanvasW;
+      lastCanvasH = nextCanvasH;
+
+      const resized = studio?.resize(scale) ?? false;
+      measure(resized);
+    }
+
+    function onResize() {
+      resize(false);
+    }
+
+    function onOrientation() {
+      window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(() => resize(true), 180);
     }
 
     function draw(now: number) {
       frame = 0;
       if (!available() || dialog || document.hidden || !timeline) return;
 
-      const currentY = scrollY;
+      const currentY = Math.max(0, scrollY);
       const moving = currentY !== previousY;
       const delta = last ? now - last : 16;
 
@@ -171,6 +234,10 @@ export function PulseScene() {
           return;
         }
         studio = next;
+        lastWinWidth = innerWidth;
+        lastWinHeight = innerHeight;
+        lastCanvasW = el.clientWidth;
+        lastCanvasH = el.clientHeight;
         studio.resize(scale);
         preference();
       } catch {
@@ -208,7 +275,7 @@ export function PulseScene() {
       release();
     }
 
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(scheduleMeasure);
     for (const section of root.querySelectorAll(
       ":scope > section,footer,[data-screen],.intro-poster",
     ))
@@ -218,7 +285,8 @@ export function PulseScene() {
     dialogs.observe(root, { subtree: true, attributeFilter: ["open"] });
 
     window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("orientationchange", onOrientation);
     window.addEventListener("pointermove", move, { passive: true });
     button?.addEventListener("click", pause);
     document.addEventListener("visibilitychange", checkDialog);
@@ -231,12 +299,18 @@ export function PulseScene() {
     return () => {
       dead = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(measureFrame);
+      window.clearTimeout(orientTimer);
       observer.disconnect();
       dialogs.disconnect();
       release();
       root.style.removeProperty("--w-pulse");
+      root
+        .querySelector<HTMLElement>(":scope > header")
+        ?.style.removeProperty("--w-pulse");
       window.removeEventListener("scroll", wake);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onOrientation);
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", checkDialog);
       button?.removeEventListener("click", pause);

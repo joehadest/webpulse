@@ -12,6 +12,14 @@ import { useEffect } from "react";
  */
 export function CvAnchorFix() {
   useEffect(() => {
+    // Em WebKit iOS (.cv-auto já é content-visibility: visible), não force reflow.
+    if (
+      typeof CSS !== "undefined" &&
+      CSS.supports?.("-webkit-touch-callout", "none")
+    ) {
+      return;
+    }
+
     const root = document.documentElement;
     let timer = 0;
 

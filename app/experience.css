@@ -1,9 +1,16 @@
 /* Kept outside the route template so the light stays in place on navigation. */
 .wp-atmosphere {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
   overflow: hidden;
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   background:
     radial-gradient(ellipse at 78% 51%, #06367377, transparent 46%),
     linear-gradient(106deg, #04070c 28%, #060f1f 79%, #030710);
@@ -28,9 +35,21 @@
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
   background: #04070dda;
+  -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   border-bottom: 1px solid #ffffff14;
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+@media (hover: none), (pointer: coarse) {
+  .suite-bar {
+    background: #04070df2;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .suite-bar > .shell {
   height: 74px;
@@ -189,7 +208,7 @@
   .access-layout {
     grid-template-columns: 1fr;
     align-content: start;
-    padding-block: clamp(40px, 9vh, 80px);
+    padding-block: clamp(40px, 9svh, 80px);
   }
   .access-art {
     display: none;
@@ -696,7 +715,7 @@
   }
 }
 .demo-space {
-  --demo-top: 75px;
+  --demo-top: calc(75px + env(safe-area-inset-top, 0px));
 }
 .demo-space .suite-bar > .shell {
   display: grid;
@@ -942,7 +961,7 @@
 }
 @media (max-width: 979px) {
   .demo-space {
-    --demo-top: 65px;
+    --demo-top: calc(65px + env(safe-area-inset-top, 0px));
   }
   .demo-space .suite-bar > .shell {
     height: 64px;
@@ -992,7 +1011,7 @@
 }
 @media (max-width: 700px) {
   .demo-space {
-    --demo-top: 111px;
+    --demo-top: calc(111px + env(safe-area-inset-top, 0px));
   }
   .demo-space .suite-bar > .shell {
     height: 110px;

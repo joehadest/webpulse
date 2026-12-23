@@ -160,6 +160,7 @@ body:has(.landing)::after {
   position: relative;
   display: grid;
   place-items: center;
+  height: 100vh;
   height: 100svh;
 }
 .intro-bottom {
@@ -692,6 +693,7 @@ body:has(.landing)::after {
 #faq .landing-split > div:first-child {
   position: sticky;
   top: 18vh;
+  top: 18svh;
 }
 .questions > div {
   border-color: var(--hairline);

@@ -27,6 +27,7 @@ type Shot = {
   wire: number;
   cut: number;
   pulse: number;
+  draft: number;
 };
 
 const keys = Object.keys({
@@ -49,9 +50,49 @@ const keys = Object.keys({
   wire: 0,
   cut: 0,
   pulse: 0,
+  draft: 0,
 } satisfies Shot) as (keyof Shot)[];
 
 export type CameraTake = Readonly<Shot>;
+
+/** Camera of the first frame. The loading outline is projected through it too. */
+export const opening = {
+  pitch: -0.2,
+  yaw: -0.48,
+  roll: 0.075,
+  distance: 12.4,
+  fx: 0.11,
+  fy: 0.16,
+  fz: 0,
+  room: 0.72,
+};
+
+/** Opening push-in, idle sway and pointer response applied to a camera take. */
+export function pose(
+  t: typeof opening,
+  clock: number,
+  live = 1,
+  px = 0,
+  py = 0,
+  bank = 0,
+) {
+  const open = gate(clock, 0, 2.25) * live;
+  const zoom = 1 + 0.068 * (1 - open) * t.room;
+  const sway = 0.044 * Math.sin(clock * 0.52);
+  return {
+    open,
+    zoom,
+    dolly: t.distance * zoom,
+    pitch: t.pitch + (py * 0.052 + sway * 0.42 + bank * 0.036) * live,
+    yaw: t.yaw + (px * 0.1 + sway - 0.15 * (1 - open) * t.room) * live,
+    roll: t.roll + bank * 0.016 * live,
+    lift: (Math.sin(clock * 0.8) * 0.0085 * live) / zoom,
+    fx: t.fx,
+    fy: t.fy,
+    fz: t.fz,
+  };
+}
+export type Pose = ReturnType<typeof pose>;
 
 export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   const w = Math.max(1, canvas.clientWidth),
@@ -90,11 +131,11 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     quote = area("#contato"),
     signature = area(".landing-signature"),
     assembly = area("#sobre"),
-    offerings = area("#servicos"),
-    offerExtra = area(".offer-extra");
+    order = area("[data-order]"),
+    scene = area("[data-order-scene]"),
+    slot = area("[data-order-core]");
 
-  const services = collection("[data-service]"),
-    steps = collection("[data-step]");
+  const steps = collection("[data-step]");
 
   const art = find(".pulse-stage");
   const header = find(":scope > header");
@@ -114,26 +155,20 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   // Match the poster while the other sections finish rendering. The small
   // horizontal offset compensates for the taller right stroke in perspective.
-  const opening: Shot = {
+  const start: Shot = {
+    ...opening,
     at: 0,
     x: hero?.x ?? w / 2,
     y: hero?.center ?? h / 2,
     size: hero?.width ?? Math.min(w, h) * 0.6,
-    pitch: -0.2,
-    yaw: -0.48,
-    roll: 0.075,
-    distance: 12.4,
-    fx: 0.11,
-    fy: 0.16,
-    fz: 0,
     spread: 0,
     join: 0,
     select: -2,
-    room: 0.72,
     intensity: 1,
     wire: 0,
     cut: 0,
     pulse: 0,
+    draft: 0,
   };
 
   if (
@@ -148,35 +183,46 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     !quote ||
     !signature ||
     !assembly ||
-    !offerings ||
-    services.length < 3 ||
+    !order ||
+    !scene ||
+    !slot ||
     steps.length < 4
   ) {
-    return () => opening;
+    return () => start;
   }
 
   const max = Math.max(1, root.getBoundingClientRect().bottom + scrollY - h);
   const width = Math.min(1520, w * 0.875);
-  const left = w / 2 - width * 0.27,
-    right = w / 2 + width * 0.255;
   const size = phone
     ? Math.min(w * 0.78, h * 0.4)
     : Math.min(width * 0.46, h * 0.78);
-  // Keep the open layers below the fixed header on short screens.
-  const serviceTop = Math.min(84, h * 0.23);
-  const sy = phone ? (serviceTop + h * 0.5) / 2 : h * 0.52;
-  const serviceSize = Math.min(size, (sy - serviceTop) * 1.8);
-  const sx = phone ? w * 0.5 : left;
-  const ax = phone ? w * 0.5 : right;
+  const ax = phone ? w * 0.5 : w / 2 + width * 0.255;
   const ay = h * (phone ? 0.28 : 0.53);
 
-  const marks = services.map((s) => s.center - h * (phone ? 0.47 : 0.51));
+  // The live order (components/live-order.tsx) stays on screen from "pin" to
+  // "free". In windows too short for it, both are the same and it scrolls by.
+  const pin = order.top,
+    free = Math.max(pin, order.bottom - scene.height),
+    pinned = free > pin + 1,
+    stacked = getComputedStyle(scene.el).getPropertyValue("--stacked") === "1",
+    inside = slot.center - scene.top + (stacked ? slot.height * 0.05 : 0);
+  const slotY = (pos: number) =>
+    inside + Math.max(0, pin - pos) + Math.min(0, free - pos);
+  // Stacked, the question comes first, alone with the open W.
+  const dock = pinned
+      ? pin + h * (stacked ? 0.66 : 0.06)
+      : Math.max(h * 0.3, pin + inside - h * 0.62),
+    part = pinned ? free - h * 0.36 : dock + h * 0.3;
+  const lag = stacked ? 0.24 : 0;
+  const dockSize = Math.min(
+    slot.width * 0.62,
+    slot.height * (stacked ? 1.22 : 1.6),
+  );
+
   const beats = steps.map((s) => s.center - h * (phone ? 0.72 : 0.53));
-  const first = Math.max(h * 0.55, marks[0]),
-    last = Math.max(first + 120, marks[2]);
 
   // Ensure strictly monotonic scroll milestones across all desktop and mobile aspect ratios.
-  const startCut = Math.max(last + 60, work.top - h * (phone ? 1.04 : 1.12));
+  const startCut = Math.max(part + 60, work.top - h * (phone ? 1.04 : 1.12));
   const match = Math.max(
     startCut + 140,
     screen.top - h * (phone ? 0.54 : 0.645),
@@ -194,7 +240,7 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   const techEntry = Math.max(beats[3] + 40, tech.top - h * 0.42);
   const techCruise = Math.max(techEntry + 40, tech.center - h * 0.44);
 
-  const shots: Shot[] = [opening];
+  const shots: Shot[] = [start];
 
   // "size" is the projected span of the 6.624 unit wide source at the focus plane.
   function shot(
@@ -226,30 +272,42 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
       wire: 0,
       cut: 0,
       pulse: 0,
+      draft: 0,
       ...values,
     });
   }
 
-  // 01–02 — Keep the W in frame as it opens into the service layers.
-  shot(first, sx, sy, serviceSize, [-0.25, -0.98, 0.22, 12.9], {
-    spread: 0.88,
-    select: 0,
+  // 01–02 — PEDIDO AO VIVO: the W opens on the way, closes in the slot between
+  // the phone and the kitchen, and carries the orders from one to the other.
+  if (pinned && stacked) {
+    const y = Math.max(h * 0.34, 84 + size * 0.52),
+      open = size * 0.92;
+    shot(pin, w * 0.5, y, open, [-0.25, -0.98, 0.22, 12.9], { spread: 0.88 });
+    shot(
+      pin + h * 0.26,
+      w * 0.5,
+      y,
+      open * 0.97,
+      [0.12, -1.16, -0.06, 12.4],
+      { spread: 1.06, wire: 0.3 },
+    );
+  } else {
+    shot(dock * 0.5, w * 0.5, h * 0.5, size, [-0.25, -0.98, 0.22, 12.9], {
+      spread: 0.92,
+    });
+  }
+  shot(dock, slot.x, slotY(dock), dockSize, [-0.2, -0.5, 0.075, 12.4], {
+    room: 0.6,
   });
-  shot(marks[1], sx, sy, serviceSize * 0.96, [0.22, -1.24, -0.18, 11.9], {
-    spread: 1.16,
-    select: 1,
-  });
-  shot(last, sx, sy, serviceSize * 0.9, [0.48, -1.06, -0.32, 10.4], {
-    spread: 0.96,
-    select: 2,
-    wire: 0.56,
+  shot(part, slot.x, slotY(part), dockSize, [-0.16, -0.32, 0.05, 12.4], {
+    room: 0.6,
   });
 
   // 03 — PORTFÓLIO (SPEED RAMP CANYON PASS-THROUGH + MATCH CUT)
   shot(
     startCut,
-    sx,
-    phone ? sy : h * 0.48,
+    w * 0.5,
+    h * (phone ? 0.36 : 0.48),
     size * 0.98,
     [0.29, -0.79, -0.46, 7.8],
     {
@@ -341,42 +399,48 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
     { spread: 0.42, fx: 0.18, fy: 0.52, fz: 0.25, wire: 1, pulse: 0.48 },
   );
 
-  // Quiet architectural presence behind subscription plans, FAQ and custom quote funnel.
+  // PLANOS, DÚVIDAS E ORÇAMENTO — the metal returns to the drawing board: light
+  // lines leave the text readable while the next project is being planned.
+  const paper = phone ? 0.5 : 0.85;
   shot(
-    plans.top - h * 0.62,
-    ax,
-    h * 0.4,
-    size * 2.25,
-    [0.08, 1.38, 0.82, 4.1],
-    {
-      spread: 0.34,
-      wire: 0.95,
-      intensity: 0.14,
-    },
+    plans.top - h * 0.3,
+    phone ? w * 0.5 : w * 0.75,
+    h * 0.5,
+    size * 1.3,
+    [0.3, 0.74, -0.12, 9.5],
+    { spread: 0.85, draft: 1, intensity: paper },
   );
   shot(
-    faq.top - h * 0.38,
-    w * 0.24,
+    faq.top - h * 0.3,
+    phone ? w * 0.5 : w * 0.23,
+    h * 0.74,
+    size * 0.98,
+    [0.26, -0.62, 0.08, 11],
+    { spread: 0.9, draft: 1, intensity: paper },
+  );
+  shot(
+    faq.bottom - h * 0.7,
+    phone ? w * 0.5 : w * 0.25,
+    h * 0.7,
+    size * 1.02,
+    [-0.24, -0.36, 0.08, 11],
+    { spread: 0.6, draft: 1, intensity: paper },
+  );
+  shot(
+    quote.top - h * 0.16,
+    phone ? w * 0.5 : w * 0.73,
+    h * 0.55,
+    size * 1.55,
+    [-0.24, 0.5, 0.06, 9.5],
+    { spread: 0.7, draft: 1, intensity: paper },
+  );
+  shot(
+    quote.bottom - h * 0.7,
+    phone ? w * 0.5 : w * 0.6,
     h * 0.66,
-    size * 1.42,
-    [-0.72, 1.21, 0.92, 6.5],
-    { spread: 0.76, wire: 0.82, intensity: 0.13 },
-  );
-  shot(
-    quote.top - h * 0.68,
-    w * 0.16,
-    h * 0.6,
-    size * 1.78,
-    [-0.28, 1.55, 0.43, 5.1],
-    { spread: 1.25, wire: 0.95, intensity: 0.12 },
-  );
-  shot(
-    quote.bottom - h * 0.42,
-    w * 0.22,
-    h * 0.65,
-    size * 1.1,
-    [-0.34, 1.32, -0.25, 9],
-    { spread: 1.05, wire: 0.38, intensity: 0.17 },
+    size * 1.3,
+    [0.14, 0.82, -0.1, 11],
+    { spread: 0.9, draft: 1, intensity: paper },
   );
 
   // 06 — CONTATO E RODAPÉ (MONOLITHIC RECONSTRUCTION + HERO-ECHOING SIGNATURE PULSE)
@@ -390,7 +454,7 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
   shot(
     outroApproach,
     w * 0.5,
-    h * 0.86,
+    h * (phone ? 0.86 : 0.95),
     finish * 0.86,
     [0.06, 0.92, -0.14, 12.6],
     { spread: 0.9, intensity: 0.84 },
@@ -411,13 +475,14 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   shots.sort((a, b) => a.at - b.at);
   const take = { ...shots[0] };
+  // On phones the text scrolls up to the W. Each line fades before touching it.
+  const lines = (name: string, low: number, high: number) =>
+    phone ? collection(name).map((line) => ({ ...line, low, high })) : [];
   const clearTargets = [
-    ...services.map((s) => ({ ...s, low: 0.44, high: 0.72 })),
-    { ...about, low: 0.36, high: 0.62 },
-    ...steps.map((s) => ({ ...s, low: 0.36, high: 0.62 })),
+    ...lines(".assembly-intro > *", 0.36, 0.49),
+    ...lines("[data-step] > span, [data-step] > div > *", 0.36, 0.49),
   ];
   const sections = [
-    ...services,
     ...steps,
     work,
     about,
@@ -446,36 +511,56 @@ export function makeTimeline(root: HTMLElement, canvas: HTMLCanvasElement) {
 
     for (const key of keys) take[key] = mix(a[key], b[key], t);
     if (pos >= match && pos <= exit) take.y = screen.top - pos;
+    if (pos >= dock && pos <= part) take.y = slotY(pos);
 
     // Synchronized DOM progress variables.
     setVar(signature.el, "--outro", gate(pos, max - h * 0.4, max).toFixed(4));
 
-    // Gracefully clear .offer-extra right before the high-speed fly-through into Portfolio.
-    if (offerExtra) {
-      const extraLeave = gate(pos, startCut - h * 0.06, startCut + h * 0.24);
-      setVar(offerExtra.el, "--leave", extraLeave.toFixed(4));
-    }
+    // The question, the devices and the wires of the live order.
+    const away = pinned ? gate(pos, part, free) : 0;
+    // Beside the W they arrive together. Stacked, they close in once it is there.
+    const enter = pinned
+      ? gate(pos, dock - h * (stacked ? 0.15 : 0.58), dock + h * lag)
+      : 1;
+    const ask = !pinned
+      ? 1
+      : stacked
+        ? gate(pos, pin - h * 0.36, pin - h * 0.06) *
+          (1 - gate(pos, pin + h * 0.28, pin + h * 0.42))
+        : gate(pos, dock - h * 0.13, dock + h * 0.03);
+    const near = pinned
+      ? gate(pos, dock + h * (lag - 0.08), dock + h * (lag + 0.06))
+      : 1;
+    setVar(scene.el, "--in", enter.toFixed(4));
+    setVar(scene.el, "--out", away.toFixed(4));
+    setVar(scene.el, "--ask", (ask * (1 - away)).toFixed(4));
+    setVar(
+      scene.el,
+      "--near",
+      (near * (1 - gate(away, 0, 0.3))).toFixed(4),
+    );
+    scene.el.toggleAttribute("data-away", enter < 0.7 || away > 0.3);
+    scene.el.toggleAttribute(
+      "data-docked",
+      pos >= dock - 1 && near > 0.6 && pos <= part + 1,
+    );
 
     // Assembly rail progress synchronized with the 4-part back-to-front W lock-in.
     setVar(assembly.el, "--assembly", clamp(take.join / 4).toFixed(4));
 
     // Protect readable text columns as the 3D optics sweep across viewport halves.
-    // On mobile, use per-item GPU opacity (--clear) instead of animating mask-image
+    // On mobile, use per-line GPU opacity (--clear) instead of animating mask-image
     // across multi-thousand-pixel sections (which stalls WebKit tile rasterization).
     if (phone) {
       for (const item of clearTargets) {
-        const clear = gate(
-          item.bottom - pos,
-          h * item.low,
-          h * item.high,
-        );
+        const clear = gate(item.top - pos, h * item.low, h * item.high);
         setVar(item.el, "--clear", clear.toFixed(3));
       }
     } else if (art) {
-      const guard =
-        gate(pos, first * 0.39, first * 0.58) *
-        (1 - gate(pos, startCut, startCut + h * 0.24));
-      setVar(art, "--guard", guard.toFixed(4));
+      const aside =
+        gate(pos, mix(beats[3], techEntry, 0.35), techEntry) *
+        (1 - gate(pos, plans.top - h * 0.7, plans.top - h * 0.3));
+      setVar(art, "--aside", aside.toFixed(4));
     }
 
     for (const section of sections) {

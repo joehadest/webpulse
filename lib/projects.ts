@@ -10,11 +10,32 @@ export interface Project {
   featured?: boolean;
   /** Nome da direção de arte e prefixo dos arquivos em /projects/showcase. */
   scene: string;
-  screens: { label: string; phone?: boolean }[];
+  /**
+   * "film", só na primeira: um vídeo 16:9 em .webm e .mp4, com o mesmo nome da
+   * imagem. Ele ocupa a vitrine, e as outras telas ficam na galeria.
+   */
+  screens: { label: string; phone?: boolean; film?: boolean }[];
 }
 
 /** Projetos publicados, conferidos no GitHub e nos domínios de produção. */
 export const projects: Project[] = [
+  {
+    kind: "Site em 3D + agendamento",
+    title: ["JJ", "Tattoo"],
+    challenge: "Dois artistas no mesmo estúdio. Com qual deles tatuar?",
+    description:
+      "A capa é uma escultura em 3D que muda conforme o artista. O visitante conhece os trabalhos, escolhe com quem tatuar e reserva dia e hora pelo site.",
+    tags: ["React Three Fiber", "Blender", "Supabase"],
+    url: "https://jjtattoo.webpulseservicos.com/",
+    accent: "#e5392d",
+    scene: "jj",
+    screens: [
+      { label: "Vídeo do projeto", film: true },
+      { label: "Capa em 3D" },
+      { label: "Agendamento no celular", phone: true },
+    ],
+    featured: true,
+  },
   {
     kind: "Landing de eventos",
     title: ["Camarote", "PMD"],
@@ -155,7 +176,7 @@ export const projects: Project[] = [
 ];
 
 /** Projetos selecionados para a vitrine do portfólio, na ordem de preferência. */
-const portfolioOrder = ["baracho", "rei", "kabanas", "cheff"] as const;
+const portfolioOrder = ["jj", "baracho", "rei", "kabanas", "cheff"] as const;
 
 export const portfolioProjects: Project[] = portfolioOrder
   .map((scene) => projects.find((project) => project.scene === scene))

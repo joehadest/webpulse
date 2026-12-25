@@ -1,4 +1,5 @@
 import { Pause, Play } from "lucide-react";
+import { BootStatus, BootTrace } from "./boot-screen";
 
 export function Hero() {
   return (
@@ -6,7 +7,10 @@ export function Hero() {
       <h1 id="intro-title" className="sr-only">
         WebPulse
       </h1>
-      <div className="intro-poster" aria-hidden />
+      <div className="intro-poster" aria-hidden>
+        <BootTrace />
+      </div>
+      <BootStatus />
       <div className="landing-wrap intro-bottom">
         <a href="#servicos" className="intro-next" aria-label="Ver serviços">
           <svg

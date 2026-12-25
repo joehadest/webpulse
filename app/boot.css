@@ -1,0 +1,242 @@
+/* ==========================================================================
+   TELA DE CARREGAMENTO — o próprio hero, primeiro em linhas de luz.
+
+   O estado fica em .landing[data-boot] (ver components/pulse-boot.ts):
+     loading  duas canetas de luz desenham o W enquanto a cena 3D carrega
+     reveal   a cena está no ar: uma frente de luz transforma o traço em metal
+     (nada)   terminou, foi pulada ou não há movimento para esperar
+
+   --p vai de 0 a 1. Começa em CSS, antes de o JavaScript chegar, e depois
+   acompanha as etapas reais do carregamento.
+   ========================================================================== */
+
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --pct {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.boot,
+.boot-trace {
+  display: none;
+}
+
+.landing[data-boot="loading"] .intro {
+  animation: boot-creep 7s cubic-bezier(0.12, 0.8, 0.3, 1) both;
+}
+@keyframes boot-creep {
+  to {
+    --p: 0.34;
+  }
+}
+
+/* A página espera parada, e a largura não muda quando a rolagem volta. */
+html:has(.landing[data-boot="loading"]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.landing[data-boot="loading"] > header,
+.landing[data-boot="loading"] .intro-bottom {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------------------
+   O TRAÇO
+   ------------------------------------------------------------------------ */
+
+.landing[data-boot] .boot-trace {
+  --thin: 1px;
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.boot-trace[data-gone] {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.boot-ghost {
+  opacity: 0.15;
+  stroke-width: var(--thin);
+}
+:is(.boot-rear, .boot-face, .boot-halo, .boot-rim) {
+  stroke-dasharray: 1px 2px;
+  stroke-dashoffset: calc((1 - var(--at, var(--p))) * 1px);
+}
+.boot-rear {
+  --at: clamp(0, var(--p) * 1.3 - 0.3, 1);
+  opacity: 0.32;
+  stroke-width: var(--thin);
+}
+.boot-ribs {
+  opacity: calc(var(--p) * 0.3);
+  stroke-width: var(--thin);
+}
+.boot-face {
+  --at: clamp(0, var(--p) * 1.14 - 0.14, 1);
+  opacity: 0.5;
+  stroke-width: var(--thin);
+}
+.boot-halo {
+  opacity: 0.13;
+  stroke-width: calc(var(--thin) * 10);
+}
+.boot-rim {
+  stroke-width: calc(var(--thin) * 1.8);
+}
+
+/* Um pulso percorre o contorno inteiro: mostra vida mesmo se a rede parar. */
+.boot-probe {
+  stroke-width: calc(var(--thin) * 2.2);
+  stroke-linecap: round;
+  stroke-dasharray: 0.09px 2px;
+  animation: boot-probe 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+@keyframes boot-probe {
+  from {
+    stroke-dashoffset: 0.1px;
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  to {
+    stroke-dashoffset: -1px;
+    opacity: 0;
+  }
+}
+
+/* A ponta de cada caneta. */
+.boot-pen {
+  stroke: #fff;
+  stroke-width: calc(var(--thin) * 6);
+  stroke-linecap: round;
+  stroke-dasharray: 0.0001px 2px;
+  stroke-dashoffset: calc(var(--p) * -1px);
+}
+.boot-flash {
+  fill: #8adcff;
+  opacity: 0;
+  filter: blur(16px);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------------------------------------------------------------------------
+   PROGRESSO — ocupa o lugar da seta, que só entra depois
+   ------------------------------------------------------------------------ */
+
+.landing[data-boot] .boot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(env(safe-area-inset-bottom), clamp(18px, 4.5svh, 64px));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 48px;
+  color: #8fb2cf;
+  font:
+    500 clamp(11px, 0.85vw, 13px) var(--font-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.boot-count {
+  display: inline-block;
+  min-width: 4.4ch;
+  margin-left: 1ch;
+  color: #dff4ff;
+}
+.boot-count::before {
+  --pct: calc(var(--p) * 100);
+  counter-reset: pct var(--pct);
+  content: counter(pct, decimal-leading-zero) "%";
+}
+.boot-skip {
+  position: absolute;
+  top: 100%;
+  min-height: 44px;
+  padding-inline: 18px;
+  color: #cfe6f8;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline;
+  text-decoration-color: #cfe6f855;
+  text-underline-offset: 5px;
+  translate: 0 -8px;
+  animation: boot-skip 0.5s 4.5s backwards;
+}
+@keyframes boot-skip {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   REVELAÇÃO
+   ------------------------------------------------------------------------ */
+
+.landing[data-boot="reveal"] {
+  :is(.boot-probe, .boot-pen, .boot-skip) {
+    display: none;
+  }
+  .boot {
+    animation: boot-leave 0.32s both;
+  }
+  .boot-halo {
+    animation: boot-surge 0.7s var(--ease-out);
+  }
+  .boot-flash {
+    animation: boot-flash 0.8s var(--ease-out);
+  }
+  > header {
+    --from: -14px;
+    animation: boot-enter 1s var(--ease-soft) 0.55s backwards;
+  }
+  .intro-bottom {
+    --from: 14px;
+    animation: boot-enter 0.9s var(--ease-soft) 1.05s backwards;
+  }
+}
+@keyframes boot-leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes boot-surge {
+  from {
+    opacity: 0.6;
+  }
+}
+@keyframes boot-flash {
+  from {
+    opacity: 1;
+    scale: 0.25;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@keyframes boot-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--from);
+  }
+}
+
+@media (max-width: 800px) {
+  .landing[data-boot] .boot-trace {
+    --thin: 1.7px;
+  }
+}

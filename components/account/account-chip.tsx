@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Avatar } from "@/components/account/avatar";
 import { UserRound } from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/catalog-fallback";
-import { createClient } from "@/lib/supabase/client";
 import { displayName, firstName } from "@/lib/profile";
 
 type AccountState = {
@@ -21,11 +20,14 @@ export function useAccount() {
     // Vercel), createClient() lança erro — e um erro aqui, no menu de todas
     // as páginas, derrubava o site inteiro. Mostra só "Entrar".
     if (!isSupabaseConfigured()) return;
+    // Sem cookie de sessão não há conta: o visitante não baixa o Supabase.
+    if (!/(?:^|;\s*)sb-[^=]+-auth-token/.test(document.cookie)) return;
 
-    const supabase = createClient();
     let active = true;
 
     async function load() {
+      const { createClient } = await import("@/lib/supabase/client");
+      const supabase = createClient();
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -48,7 +50,7 @@ export function useAccount() {
       });
     }
 
-    void load();
+    load().catch(() => {}); // sem rede, o menu continua mostrando "Entrar"
     return () => {
       active = false;
     };

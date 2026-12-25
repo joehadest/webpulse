@@ -22,15 +22,31 @@
 .pulse-live .pulse-stage {
   visibility: visible;
 }
-.outro-art {
-  background: url("/3d/pulse.webp") center/contain no-repeat;
-}
 .intro-poster {
+  position: relative;
   width: min(78vw, 65svh, 900px);
   aspect-ratio: 1;
+}
+/* The artwork is only downloaded by visitors who will not see the scene. */
+.landing:not([data-boot], .pulse-live) .intro-poster {
   background:
     url("/3d/pulse.webp") center / 124% no-repeat,
     radial-gradient(ellipse 44% 8% at 50% 90%, #1663a455, transparent);
+}
+.landing:not([data-motion]) .outro-art {
+  background: url("/3d/pulse.webp") center/contain no-repeat;
+}
+/* The W can be turned by hand here. Vertical swipes still scroll the page. */
+.pulse-live :is(.intro-poster, .outro-art, [data-order-core]) {
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pulse-live :is(.intro-poster, .outro-art, [data-order-core]):active {
+  cursor: grabbing;
 }
 .intro::before {
   content: "";
@@ -44,16 +60,6 @@
     transparent 82%
   );
 }
-.pulse-live :is(.intro-poster, .outro-art) {
-  background: none;
-}
-.landing:not([data-motion]) .services {
-  background: url(/3d/pulse-engineering.webp) left center/51% auto no-repeat;
-  padding-block: var(--space);
-}
-.landing:not([data-motion]) .services article {
-  min-height: 390px;
-}
 .landing:not([data-motion]) .assembly {
   background: url(/3d/pulse.webp) right 45%/48% auto no-repeat;
 }
@@ -62,20 +68,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing[data-motion]
-    :is([data-service], .assembly-intro, .tech-feature, #faq, #sistemas)
+    :is(.assembly-intro, .tech-feature, #faq, #sistemas)
     .landing-heading {
     translate: 0 calc((1 - var(--enter, 1)) * 38px);
-  }
-  .landing[data-motion] .service-copy {
-    translate: 0 calc((0.5 - var(--travel, 0.5)) * 74px);
-    opacity: calc(0.45 + var(--focus, 1) * 0.55);
-  }
-  .landing[data-motion] .offer-extra {
-    translate: 0 calc(var(--leave, 0) * -28px);
-    opacity: calc(1 - var(--leave, 0));
-  }
-  .landing[data-motion] .offer-extra:focus-within {
-    opacity: 1;
   }
   .landing[data-motion] .assembly li {
     opacity: calc(0.48 + var(--focus, 1) * 0.52);
@@ -112,17 +107,15 @@
   }
 }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .landing.pulse-live[data-motion] .service-copy {
-    opacity: calc((0.45 + var(--focus, 1) * 0.55) * var(--clear, 1));
-  }
-  .landing.pulse-live[data-motion] .assembly-intro {
+  /* One line at a time, as it reaches the W above the text. */
+  .landing.pulse-live[data-motion]
+    :is(.assembly-intro > *, .assembly li > span),
+  .landing.pulse-live[data-motion] .assembly li > div > * {
     opacity: var(--clear, 1);
   }
-  .landing.pulse-live[data-motion] .assembly li {
-    opacity: calc((0.48 + var(--focus, 1) * 0.52) * var(--clear, 1));
-  }
   .landing.pulse-live[data-motion]
-    :is(.service-copy, .assembly-intro, .assembly li):focus-within {
+    .assembly-intro
+    > *:is(:focus-visible, :focus-within) {
     opacity: 1;
   }
 }
@@ -141,24 +134,11 @@
   .pulse-live .tech-strip {
     position: relative;
   }
-  .pulse-live .service-copy {
-    padding-top: 6svh;
-  }
-  .pulse-live .assembly li {
+  /* Sized before the first paint: a link to a section must not drift later. */
+  .landing[data-motion] .assembly li {
     min-height: 46svh;
   }
 
-  .landing:not([data-motion]) .services {
-    padding-top: 32svh;
-    background-position: center top;
-    background-size: auto 32svh;
-  }
-  .landing:not([data-motion]) .services article {
-    min-height: 0;
-  }
-  .landing:not([data-motion]) .service-copy {
-    min-height: 0;
-  }
   .landing:not([data-motion]) .assembly,
   .landing:not([data-motion]) .tech-feature {
     background-position: center top;
@@ -186,8 +166,8 @@
   .pulse-stage {
     mask-image: linear-gradient(
       to right,
-      black 47%,
-      rgb(0 0 0 / calc(1 - var(--guard, 0) * 0.94)) 59%
+      rgb(0 0 0 / calc(1 - var(--aside, 0) * 0.92)) 36%,
+      black 47%
     );
   }
   .pulse-live .tech-strip {

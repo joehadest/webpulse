@@ -9,23 +9,40 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type Variants,
+} from "framer-motion";
 import {
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
   Maximize2,
+  Volume2,
   X,
 } from "lucide-react";
 import { LiveSitePreview } from "./ui/live-site-preview";
+import { FilmLoop, FilmPlayer } from "./ui/project-film";
 import { portfolioProjects, type Project } from "@/lib/projects";
 import styles from "./portfolio.module.css";
 
 const slides = portfolioProjects;
 const title = (project: Project) => project.title.join(" ");
+const media = (project: Project, index: number) =>
+  `/projects/showcase/${project.scene}-${index}`;
 const picture = (project: Project, index: number) =>
-  `/projects/showcase/${project.scene}-${index}.webp`;
+  `${media(project, index)}.webp`;
 const ordinal = (n: number) => String(n).padStart(2, "0");
+
+/** The screen that leaves gives way a little while the light covers it. */
+const covered: Variants = {
+  leave: (way: number) => ({
+    x: `${way * -6}%`,
+    transition: { duration: way ? 0.78 : 0, ease: [0.45, 0.05, 0.2, 1] },
+  }),
+};
 
 function useSwipe(step: (delta: number) => void) {
   const start = useRef<number | null>(null);
@@ -60,12 +77,16 @@ function useSwipe(step: (delta: number) => void) {
 export function Portfolio() {
   const rail = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLButtonElement>(null);
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
+  const [{ index, direction, turns }, setSlide] = useState({
+    index: 0,
+    direction: 1,
+    turns: 0,
+  });
   const [expanded, setExpanded] = useState<number | null>(null);
   const touchedView = useRef(0);
   const project = slides[index];
   const mobileOnly = project.screens.every((s) => s.phone);
+  const film = Boolean(project.screens[0].film);
   const reduced = useReducedMotion();
   const transition = {
     duration: reduced ? 0 : 0.54,
@@ -73,12 +94,14 @@ export function Portfolio() {
   };
 
   function selectIndex(next: number, dir?: number) {
-    setIndex((current) => {
+    setSlide((slide) => {
       const resolved = (next + slides.length) % slides.length;
-      if (resolved !== current) {
-        setDirection(dir ?? (resolved > current ? 1 : -1));
-      }
-      return resolved;
+      if (resolved === slide.index) return slide;
+      return {
+        index: resolved,
+        direction: dir ?? (resolved > slide.index ? 1 : -1),
+        turns: slide.turns + 1,
+      };
     });
   }
 
@@ -109,6 +132,30 @@ export function Portfolio() {
       behavior: reduced ? "instant" : "smooth",
     });
   }, [index, reduced]);
+
+  // The next project has to be there already when the light passes.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        for (const delta of [1, slides.length - 1]) {
+          const neighbor = slides[(index + delta) % slides.length];
+          neighbor.screens.forEach((_, i) => {
+            if (i && neighbor.screens[0].film) return;
+            const image = document.createElement("img");
+            image.src = picture(neighbor, i);
+            image.decode().catch(() => {});
+          });
+        }
+      },
+      { rootMargin: "20% 0px" },
+    );
+    near.observe(stage);
+    return () => near.disconnect();
+  }, [index]);
 
   function onStagePointerMove(event: PointerEvent<HTMLButtonElement>) {
     if (reduced || event.pointerType !== "mouse") return;
@@ -183,8 +230,12 @@ export function Portfolio() {
           <button
             ref={stageRef}
             className={styles.stage}
-            style={{ "--tone": project.accent } as CSSProperties}
-            aria-label={`Ampliar telas de ${title(project)}`}
+            style={{ "--halo": `${project.accent}42` } as CSSProperties}
+            aria-label={
+              film
+                ? `Assistir ao vídeo de ${title(project)} com som`
+                : `Ampliar telas de ${title(project)}`
+            }
             onPointerMove={onStagePointerMove}
             onPointerLeave={resetStagePointer}
             onPointerDownCapture={(event) => {
@@ -205,38 +256,56 @@ export function Portfolio() {
               className={styles.desktop}
               data-screen
               data-hidden={mobileOnly}
+              data-film={film}
             >
               <span className={styles.panel}>
-                <AnimatePresence initial={false} custom={direction}>
+                {/* A front of light crosses the screen and leaves the next project behind it. */}
+                <AnimatePresence custom={reduced ? 0 : direction}>
                   {!mobileOnly && (
                     <motion.span
                       className={styles.surface}
-                      key={project.scene}
-                      initial={{
-                        opacity: 0,
-                        scale: reduced ? 1 : 1.08,
-                        x: reduced ? 0 : `${direction * 5}%`,
-                      }}
-                      animate={{ opacity: 1, scale: 1, x: 0 }}
-                      exit={{
-                        opacity: 0,
-                        scale: reduced ? 1 : 0.97,
-                        x: reduced ? 0 : `${direction * -4}%`,
-                        transition: { duration: reduced ? 0 : 0.24 },
-                      }}
-                      transition={transition}
+                      key={turns}
+                      data-lit={turns > 0}
+                      style={{ "--way": direction } as CSSProperties}
+                      initial={false}
+                      animate={{ x: 0 }}
+                      variants={covered}
+                      exit="leave"
                     >
-                      <Image
-                        src={picture(project, 0)}
-                        width={1560}
-                        height={975}
-                        alt=""
-                        unoptimized
-                        draggable={false}
-                      />
+                      <span className={styles.wipe}>
+                        <span className={styles.still}>
+                          <Image
+                            src={picture(project, 0)}
+                            width={film ? 1600 : 1560}
+                            height={film ? 900 : 975}
+                            alt=""
+                            unoptimized
+                            draggable={false}
+                          />
+                          {film && (
+                            <FilmLoop
+                              src={media(project, 0)}
+                              held={expanded !== null}
+                            />
+                          )}
+                        </span>
+                      </span>
                     </motion.span>
                   )}
                 </AnimatePresence>
+                {turns > 0 && (
+                  <span
+                    key={turns}
+                    className={styles.beam}
+                    style={
+                      {
+                        "--way": direction,
+                        "--glow": `${project.accent}80`,
+                        "--haze": `${project.accent}2e`,
+                      } as CSSProperties
+                    }
+                  />
+                )}
               </span>
             </span>
             <AnimatePresence initial={false} custom={direction}>
@@ -260,7 +329,8 @@ export function Portfolio() {
               >
                 {project.screens.map(
                   (screen, i) =>
-                    screen.phone && (
+                    screen.phone &&
+                    !film && (
                       <span
                         key={screen.label}
                         className={styles.phone}
@@ -279,8 +349,15 @@ export function Portfolio() {
                 )}
               </motion.span>
             </AnimatePresence>
-            <span className={styles.expand}>
-              <Maximize2 size={17} aria-hidden />
+            <span className={styles.expand} data-film={film}>
+              {film ? (
+                <>
+                  <Volume2 size={17} aria-hidden />
+                  <span>Ver com som</span>
+                </>
+              ) : (
+                <Maximize2 size={17} aria-hidden />
+              )}
             </span>
           </button>
           <div className={styles.details}>
@@ -399,6 +476,7 @@ function Gallery({
         if (e.target === dialog.current) dialog.current?.close();
       }}
       onKeyDown={(e) => {
+        if (e.target instanceof HTMLVideoElement) return; // as setas avançam o vídeo
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
           step(e.key === "ArrowRight" ? 1 : -1);
@@ -417,17 +495,29 @@ function Gallery({
             <X aria-hidden />
           </button>
         </header>
-        <div className={styles.fullScreen} aria-live="polite" {...swipe}>
-          <Image
-            key={selected}
-            src={picture(project, selected)}
-            alt={screen.label}
-            width={screen.phone ? 624 : 1560}
-            height={screen.phone ? 1350 : 975}
-            unoptimized
-            loading="eager"
-            draggable={false}
-          />
+        <div
+          className={styles.fullScreen}
+          data-film={Boolean(screen.film)}
+          aria-live="polite"
+          {...(screen.film ? {} : swipe)}
+        >
+          {screen.film ? (
+            <FilmPlayer
+              src={media(project, selected)}
+              label={`Vídeo de ${title(project)}`}
+            />
+          ) : (
+            <Image
+              key={selected}
+              src={picture(project, selected)}
+              alt={screen.label}
+              width={screen.phone ? 624 : 1560}
+              height={screen.phone ? 1350 : 975}
+              unoptimized
+              loading="eager"
+              draggable={false}
+            />
+          )}
         </div>
         <div className={styles.options}>
           {project.screens.map((s, i) => (

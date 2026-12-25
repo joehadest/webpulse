@@ -92,31 +92,23 @@
   inset: -12% -3%;
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--tone) 26%, transparent),
+    var(--halo),
     transparent
   );
   transition: background 0.6s var(--ease-soft);
 }
+/* The pictures and the video are never cut by a rounded box or drawn see-through
+   here: each combination needs its own GPU program, compiled in mid-scroll. */
 .desktop,
 .phone {
   display: block;
   padding: 0.82cqw;
   background:
     linear-gradient(#07090d, #101319) padding-box,
-    linear-gradient(
-        140deg,
-        #647a91,
-        #dae7f8 15%,
-        #34485e 37%,
-        #101a29 59%,
-        #8997ad 86%,
-        #28364a
-      )
+    linear-gradient(140deg, #dae7f8, #34485e 34%, #101a29 60%, #8997ad)
       border-box;
   border: max(1px, 0.18cqw) solid transparent;
-  box-shadow:
-    inset 0 0 0.2cqw #000,
-    0 2.5cqw 5cqw -1.8cqw #000c;
+  box-shadow: 0 2.5cqw 5cqw -1.8cqw #000c;
 }
 .desktop {
   position: absolute;
@@ -150,12 +142,30 @@
 .desktop[data-hidden="true"] {
   opacity: 0;
 }
+/* A film fills the stage: as tall as the other screens, with no phone in front. */
+.desktop[data-film="true"] {
+  width: 100%;
+}
+.desktop[data-film="true"] .panel {
+  aspect-ratio: 16 / 9;
+}
 .panel {
+  --corner: 1.4cqw;
+  container-type: inline-size;
   position: relative;
   display: block;
   aspect-ratio: 1.6;
-  border-radius: 1.25cqw;
   overflow: hidden;
+}
+/* The bezel covers the square corners. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: var(--corner);
+  box-shadow: 0 0 0 var(--corner) #0b0e13;
+  pointer-events: none;
 }
 .panel::after {
   content: "";
@@ -175,6 +185,8 @@
   opacity: 1;
 }
 .surface,
+.wipe,
+.still,
 .phones {
   position: absolute;
   inset: 0;
@@ -184,6 +196,26 @@
   width: 100%;
   height: auto;
   pointer-events: none;
+}
+/* Same shape as the panel at rest; while the frame changes, it still covers. */
+.still img {
+  height: 100%;
+  object-fit: cover;
+}
+.loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* It starts on the very frame of the still, so it needs no fade. */
+.loop[data-ready="false"] {
+  visibility: hidden;
+}
+.beam {
+  display: none;
 }
 .phones {
   display: flex;
@@ -205,7 +237,7 @@
   transition: transform 0.48s var(--ease-out);
 }
 .phone img {
-  border-radius: 2.65cqw;
+  clip-path: inset(0 round 2.65cqw);
 }
 .phones[data-trio="true"] {
   justify-content: center;
@@ -229,6 +261,19 @@
   right: 0;
   background: #0609119c;
 }
+.expand[data-film="true"] {
+  grid-auto-flow: column;
+  gap: 8px;
+  width: auto;
+  aspect-ratio: auto;
+  top: 2.6cqw;
+  right: 2.6cqw;
+  padding: 9px 16px 9px 13px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #060911c7;
+}
 .rail {
   grid-area: rail;
   position: relative;
@@ -249,17 +294,25 @@
 }
 .rail img {
   width: 100%;
-  border-radius: 6px;
-  opacity: 0.5;
+  clip-path: inset(0 round 6px);
 }
-.rail button[aria-pressed="true"] img,
-.rail button:hover img {
-  opacity: 1;
+.rail button::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 6px;
+  background-color: #06091180;
+}
+.rail button[aria-pressed="true"]::before,
+.rail button:hover::before {
+  background-color: transparent;
+}
+.rail button[aria-pressed="true"]::before {
+  box-shadow: 0 6px 18px -6px #72d8ff66;
 }
 .rail button[aria-pressed="true"] img {
   outline: 2px solid var(--pulse);
   outline-offset: -2px;
-  box-shadow: 0 6px 18px -6px #72d8ff66;
 }
 .rail button::after {
   content: "";
@@ -374,11 +427,16 @@
   height: max(150px, calc(93dvh - 148px));
   background: #030509;
 }
-.fullScreen img {
+.fullScreen :is(img, video) {
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: contain;
+}
+.fullScreen[data-film="true"] {
+  width: min(92vw, 1560px, (93dvh - 148px) * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
 }
 .options {
   justify-content: center;
@@ -517,7 +575,7 @@
     padding: 1cqw;
   }
   .panel {
-    border-radius: 2cqw;
+    --corner: 2.25cqw;
   }
   .phone {
     width: 26%;
@@ -525,7 +583,7 @@
     padding: 1cqw;
   }
   .phone img {
-    border-radius: 3.4cqw;
+    clip-path: inset(0 round 3.4cqw);
   }
   .phones[data-trio="true"] .phone {
     width: 29%;
@@ -541,11 +599,19 @@
   .expand svg {
     width: 14px;
   }
+  .expand[data-film="true"] {
+    width: 32px;
+    padding: 0;
+    aspect-ratio: 1;
+  }
+  .expand[data-film="true"] span {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .controls button,
   .expand,
-  .rail img,
+  .rail button::before,
   .actions > a,
   .liveButton {
     transition:
@@ -553,10 +619,15 @@
       color 0.25s,
       opacity 0.25s;
   }
+  /* The frame changes shape for a film. The stage contains the new layout. */
   .desktop {
     transition:
       opacity 0.28s,
-      transform 0.42s var(--ease-out);
+      transform 0.42s var(--ease-out),
+      width 0.54s var(--ease-out);
+  }
+  .panel {
+    transition: aspect-ratio 0.54s var(--ease-out);
   }
   .liveFrame iframe {
     transition:
@@ -569,9 +640,49 @@
     --zoom: clamp(0, 1.5 - var(--travel, 1) * 4.5, 1);
     --lift: clamp(0, 1.8 - var(--travel, 1) * 4.6, 1);
   }
-  .surface img {
+  .surface :is(img, .loop) {
     transform: scale(calc(1 + var(--zoom) * 0.55));
-    opacity: calc(1 - var(--zoom) * 0.55);
+  }
+  .surface::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #07090d;
+    opacity: calc(var(--zoom) * 0.55);
+  }
+  /*
+   * The window slides in leaning 10 degrees and its content slides back by
+   * almost as much, so the picture settles while the edge runs under the beam.
+   * Both are measured on the panel, which may be changing size meanwhile.
+   */
+  .panel {
+    --sweep: 0.78s cubic-bezier(0.45, 0.05, 0.2, 1);
+  }
+  [data-lit="true"] .wipe {
+    bottom: -1px; /* no row of the previous screen left below the edge */
+    overflow: hidden;
+    animation: wipe var(--sweep) backwards;
+  }
+  [data-lit="true"] .still {
+    animation: still var(--sweep) backwards;
+  }
+  .beam {
+    display: block;
+    position: absolute;
+    inset: 0 18%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    /* Up to four stops each: longer gradients stall the GPU on first use. */
+    background:
+      linear-gradient(90deg, transparent, #fff 41% 59%, transparent) center /
+        3.2% 100%,
+      linear-gradient(90deg, transparent, var(--glow), transparent) center /
+        20.5% 100%,
+      linear-gradient(90deg, transparent, var(--haze), transparent) center /
+        74% 100%;
+    background-repeat: no-repeat;
+    animation: beam var(--sweep) backwards;
   }
   .phones {
     transform-origin: 90% center;
@@ -580,5 +691,38 @@
   }
   .details {
     translate: 0 calc((1 - var(--enter, 1)) * 28px);
+  }
+}
+@keyframes wipe {
+  from {
+    transform: translateX(calc(var(--way) * 115cqw)) skewX(-10deg) scaleX(1.12);
+  }
+  to {
+    transform: translateX(0) skewX(-10deg) scaleX(1.12);
+  }
+}
+@keyframes still {
+  from {
+    transform: scaleX(calc(1 / 1.12)) skewX(10deg)
+      translateX(calc(var(--way) * -105cqw));
+  }
+  to {
+    transform: scaleX(calc(1 / 1.12)) skewX(10deg) translateX(0);
+  }
+}
+/* 87.5% of the beam is the distance from the centre of the window to its edge. */
+@keyframes beam {
+  from {
+    transform: translateX(calc(var(--way) * -87.5%))
+      translateX(calc(var(--way) * 115cqw)) skewX(-10deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(calc(var(--way) * -87.5%)) translateX(0)
+      skewX(-10deg);
+    opacity: 0;
   }
 }

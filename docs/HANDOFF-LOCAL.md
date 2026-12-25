@@ -37,7 +37,7 @@ npm start
 
 | Variável | Onde obter |
 |----------|------------|
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em dev; `https://webpulseservicos.com` em produção |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` em dev; `https://www.webpulseservicos.com` em produção |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Mesma tela → `anon` `public` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Mesma tela → `service_role` (somente servidor; não exponha no client) |
@@ -69,17 +69,17 @@ Migrations no repositório:
 
 Em **Authentication → URL Configuration**:
 
-- **Site URL:** `https://webpulseservicos.com` (e/ou `http://localhost:3000` para dev)
+- **Site URL:** `https://www.webpulseservicos.com` (e/ou `http://localhost:3000` para dev)
 - **Redirect URLs:**  
   - `http://localhost:3000/auth/callback`  
-  - `https://webpulseservicos.com/auth/callback`
+  - `https://www.webpulseservicos.com/auth/callback`
 
 ## Mercado Pago — webhook
 
 URL de produção sugerida (ajuste o segredo):
 
 ```
-https://webpulseservicos.com/api/webhooks/mercadopago?secret=SEU_SEGREDO
+https://www.webpulseservicos.com/api/webhooks/mercadopago?secret=SEU_SEGREDO
 ```
 
 O mesmo segredo deve estar em `MERCADOPAGO_WEBHOOK_SECRET`. Em dev local, webhooks públicos exigem túnel (ngrok, Cloudflare Tunnel, etc.) apontando para `http://localhost:3000/api/webhooks/mercadopago`.

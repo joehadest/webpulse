@@ -1,20 +1,18 @@
-// npm run brand — project the same Blender silhouette and camera pose as the hero.
+// npm run brand — project the Blender silhouette in the pose of the approved mark.
 import { readFileSync, writeFileSync } from "node:fs";
 import { Euler, Vector3 } from "three";
 import { openSync } from "fontkit";
 import sharp from "sharp";
 
 const source = readFileSync("scripts/pulse-studio.py", "utf8");
-const renderer = readFileSync("components/pulse-renderer.ts", "utf8");
 const polygon = JSON.parse(
   source
     .match(/silhouette = (\[[^\]]+\])/)[1]
     .replaceAll("(", "[")
     .replaceAll(")", "]"),
 );
-const [pitch, yaw, roll, distance] = JSON.parse(
-  renderer.match(/hero: (\[[^\]]+\])/)[1],
-);
+// The mark keeps its own pose: the camera of the hero can change without it.
+const [pitch, yaw, roll, distance] = [-0.235, -0.52, 0.11, 11.55];
 const rotation = new Euler(pitch, yaw, roll, "ZXY");
 const dir = "public/logo/";
 const round = (n) => Math.round(n * 100) / 100;

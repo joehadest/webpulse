@@ -42,12 +42,12 @@ function normalizeProduct<T extends { slug: string; name: string }>(
   };
 }
 
+/** O catálogo é igual para todos, com ou sem login. */
 export async function getActiveProducts(): Promise<ProductWithPlans[]> {
   if (!isSupabaseConfigured()) return FALLBACK_PRODUCTS;
 
-  const { createClient } = await import("@/lib/supabase/server");
-  const supabase = await createClient();
-  const { data: products, error } = await supabase
+  const { createPublicClient } = await import("@/lib/supabase/server");
+  const { data: products, error } = await createPublicClient()
     .from("products")
     .select(`${PUBLIC_PRODUCT_COLUMNS}, plans(*)`)
     .eq("active", true)

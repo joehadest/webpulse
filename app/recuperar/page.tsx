@@ -5,6 +5,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 export const metadata: Metadata = {
   title: "Recuperar senha",
   description: "Receba um link para criar uma nova senha da sua área WebPulse.",
+  robots: { index: false },
 };
 
 export default async function RecoverPage({

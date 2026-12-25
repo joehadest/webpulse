@@ -74,14 +74,16 @@ export function StorefrontView({ products }: { products: ProductWithPlans[] }) {
         {MODELOS.map((m) => (
           <div key={m.slug}>
             <Link href={"/modelos/" + m.slug}>
-              <Image
-                src={m.previa}
-                alt={m.previaAlt}
-                width={390}
-                height={780}
-                unoptimized
-              />
-              <span>
+              <span className="demo-device">
+                <Image
+                  src={m.previa}
+                  alt={m.previaAlt}
+                  width={390}
+                  height={780}
+                  unoptimized
+                />
+              </span>
+              <span className="demo-name">
                 {m.nome} <ArrowUpRight size={17} aria-hidden />
               </span>
             </Link>

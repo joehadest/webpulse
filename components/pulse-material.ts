@@ -1,3 +1,5 @@
+import { LEAN } from "./pulse-outline";
+
 // Analytical softboxes in view space. Cap coordinates stay attached to the metal.
 export const vertexShader = /* glsl */ `
 varying vec3 vNormal, vEye, vLocal, vAxis;
@@ -12,7 +14,7 @@ void main(){
 
 export const fragmentShader = /* glsl */ `
 varying vec3 vNormal, vEye, vLocal, vAxis;
-uniform float time, finish, lightShift, brightness, highlight, emission, wire, cut, guide, pulseWave, pulseStrength;
+uniform float time, finish, lightShift, brightness, highlight, emission, wire, cut, guide, pulseWave, pulseStrength, front, draft;
 
 float strip(float d, float width) {
   return exp2(-d * d / (width * width));
@@ -80,6 +82,16 @@ void main(){
   } else {
     // Internal brushed titanium foil, cooling fins and rear casing.
     c = c * .74 + blue * .19 + mix(cyan, ice, .5) * waveBand * .34;
+    // The back of the W, seen when a visitor turns it around: brushed like the front.
+    float rear = smoothstep(.956, .9998, -dot(N, axis));
+    if (rear > .001) {
+      vec3 plate = vec3(.04, .058, .086)
+        + ice * (.05 + .52 * strip(u + .5, .27) + .6 * strip(u - .56, .17));
+      plate += blue * (.34 * strip(u - 1.02, .42) + .2 * strip(v + .4, .3));
+      plate *= 1. - .5 * strip(v + .1, .16);
+      plate += ice * .03 * grain(vec2(x * 32., y * 3200.));
+      c = mix(c, plate, rear);
+    }
   }
 
   // Precision 45-degree conductive traces and glowing nodes ONLY on obsidian & internal metal.
@@ -120,7 +132,27 @@ void main(){
     c = mix(c, vec3(.02353, .03529, .06667) + line, cut);
   }
 
-  gl_FragColor = vec4(c + .012 * grain(gl_FragCoord.xy) * (1. - cut), 1.);
+  float solid = 1.;
+
+  // Behind the front, only the light lines of pulse-sketch.ts remain.
+  if (draft > .001) {
+    float ahead = x - ${LEAN.toFixed(2)} * y - mix(-1.25, 1.3, draft);
+    solid = smoothstep(-.012, .012, ahead);
+    c += mix(cyan, vec3(1.), .5) * (1.2 * strip(ahead, .03) + .3 * strip(ahead, .14));
+    c *= solid;
+  }
+
+  // The loading outline becomes metal behind a travelling light front.
+  if (front < 2.) {
+    float ahead = x - ${LEAN.toFixed(2)} * y - front;
+    solid = 1. - smoothstep(-.012, .012, ahead);
+    c *= 1. - smoothstep(-.3, .02, ahead);
+    c += mix(cyan, vec3(1.), .55) * (1.5 * strip(ahead, .035) + .5 * strip(ahead, .16));
+    c *= solid;
+  }
+
+  c += .012 * grain(gl_FragCoord.xy) * (1. - cut) * solid;
+  gl_FragColor = vec4(c, solid);
 }`;
 
 // One full-screen resolve handles reflection, local bloom, velocity streaks and subtle lens optics.
@@ -132,7 +164,7 @@ void main() { coord = uv; gl_Position = vec4(position.xy, 0., 1.); }
 export const compositeFragment = /* glsl */ `
 uniform sampler2D frame;
 uniform vec2 center, travel, span;
-uniform float room, energy, streak, cut;
+uniform float room, energy, streak, cut, dawn;
 varying vec2 coord;
 
 float noise(vec2 p) {
@@ -176,10 +208,11 @@ void main(){
   }
 
   vec3 tint = vec3(.063, .33, .58);
-  float atmosphere = .24 * exp2(-dot(local, local) * 5.8) * (1. - cut);
+  float atmosphere = .24 * exp2(-dot(local, local) * 5.8) * (1. - cut) * dawn;
   vec3 bg = atmosphere * tint;
 
-  if (room > .001) {
+  float stage = room * dawn;
+  if (stage > .001) {
     // Low brushed obsidian floor below the W with grazing specular horizon and fine striations.
     float y = local.y + .412;
     float dx = local.x + .015;
@@ -187,7 +220,7 @@ void main(){
     float falloff = exp2(-dx * dx * 7.6);
     float key = exp2(-abs(y) * 12.5) * falloff;
     float horizon = exp2(-abs(y) * 135.) * exp2(-dx * dx * 2.2);
-    bg += tint * room * (.56 * key + .09 * horizon);
+    bg += tint * stage * (.56 * key + .09 * horizon);
     if (y < 0.) {
       vec2 mirror = uv - vec2(
         (grain - .5) * .031 + (striation - .5) * .024,
@@ -195,7 +228,7 @@ void main(){
       ) * span;
       vec3 reflection = texture2D(frame, mirror).rgb;
       float sheen = key * (.15 + striation * .19 + grain * .1);
-      bg += room * (reflection * vec3(.33, .60, .89) * exp2(y * 10.5) * .58 + tint * sheen);
+      bg += stage * (reflection * vec3(.33, .60, .89) * exp2(y * 10.5) * .58 + tint * sheen);
     }
   }
 

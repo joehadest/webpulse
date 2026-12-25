@@ -27,6 +27,18 @@ export async function createClient() {
   );
 }
 
+/**
+ * Cliente anônimo, sem cookies: lê só o que é público. Ler cookies obrigaria
+ * a página a ser montada a cada visita, e a home precisa ser estática.
+ */
+export function createPublicClient() {
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+}
+
 /** Cliente com service role — só em rotas de servidor (webhook). Nunca no browser. */
 export function createServiceClient() {
   return createSupabaseClient(

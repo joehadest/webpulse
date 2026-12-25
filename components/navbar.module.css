@@ -17,6 +17,20 @@
 .bar[data-scrolled="true"] {
   --nav-t: 1;
 }
+/* While the page loads (app/boot.css), only the drawing of the bar is there, at
+   0.4%, to warm up the GPU. Links stay hidden, out of reach of the keyboard. */
+:global(.landing[data-boot]) .bar {
+  transition: none;
+}
+:global(.landing[data-boot="loading"]) .bar {
+  opacity: 0.004;
+}
+:global(.landing[data-boot="loading"]) .bar :is(.glass, .progressTrack, .pill),
+:global(.landing[data-boot="loading"]) .bar > .row::before,
+:global(.landing[data-boot="loading"]) .bar > .row::after,
+:global(.landing[data-boot="loading"]) .bar .brand::before {
+  visibility: visible;
+}
 
 .row,
 .sheetHeader,
@@ -83,7 +97,10 @@
   backdrop-filter: blur(22px) saturate(185%) brightness(0.76);
 }
 
-/* 1px machined brushed-titanium specular rim (echoing .desktop & 3D W bevels) */
+/* 1px machined brushed-titanium specular rim (echoing .desktop & 3D W bevels).
+   Up to 4 color stops here and below, counting the ends at 0% and 100%: a
+   longer gradient needs its own GPU program, and compiling it froze the first
+   scroll for a third of a second. */
 .bar > .row::before {
   content: "";
   position: absolute;
@@ -96,9 +113,8 @@
     152deg,
     rgb(224 244 255 / calc(0.4 + var(--w-pulse, 0) * 0.24)) 0%,
     rgb(134 222 255 / calc(0.22 + var(--w-pulse, 0) * 0.26)) 24%,
-    rgb(80 110 144 / 0.16) 52%,
-    rgb(176 222 255 / calc(0.26 + var(--w-pulse, 0) * 0.18)) 84%,
-    rgb(66 94 126 / 0.18) 100%
+    rgb(80 110 144 / 0.16) 56%,
+    rgb(170 216 250 / calc(0.26 + var(--w-pulse, 0) * 0.18)) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -120,13 +136,11 @@
   z-index: 2;
   background: linear-gradient(
       90deg,
-      transparent 7%,
-      rgb(222 246 255 / calc(0.26 + var(--w-pulse, 0) * 0.3)) 34%,
-      rgb(122 218 255 / calc(0.42 + var(--w-pulse, 0) * 0.34)) 52%,
-      rgb(222 246 255 / calc(0.22 + var(--w-pulse, 0) * 0.24)) 70%,
-      transparent 93%
+      transparent,
+      rgb(158 230 255 / calc(0.42 + var(--w-pulse, 0) * 0.36)) 52%,
+      transparent
     )
-    top / 100% 1px no-repeat;
+    top / 86% 1px no-repeat;
   opacity: var(--nav-t);
 }
 
@@ -625,5 +639,11 @@
     );
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* In layers of their own these fade as finished pictures. Drawn see-through,
+     each gradient would stop the first scroll to compile another GPU program. */
+  .glass,
+  .bar > .row::after {
+    will-change: opacity;
   }
 }

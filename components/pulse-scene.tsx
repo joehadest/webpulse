@@ -1,13 +1,35 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { makeTimeline, mix } from "./pulse-timeline";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { createBoot, prepareBoot } from "./pulse-boot";
+import { gate, makeTimeline, mix } from "./pulse-timeline";
 import type { createPulse } from "./pulse-renderer";
 
 type Studio = Awaited<ReturnType<typeof createPulse>>;
 
+const TURN = Math.PI * 2;
+/** Seconds after which the light pulse of a tap is over. */
+const SPARK = 1.6;
+
+let engine: Promise<typeof import("./pulse-renderer")> | undefined;
+function loadEngine() {
+  engine ??= import("./pulse-renderer").catch((error) => {
+    engine = undefined; // a dropped connection can try again
+    throw error;
+  });
+  return engine;
+}
+// The inline script already allowed motion: download while React hydrates.
+if (typeof document !== "undefined" && document.querySelector("[data-motion]"))
+  loadEngine().catch(() => {});
+
 export function PulseScene() {
   const canvas = useRef<HTMLCanvasElement>(null);
+
+  useLayoutEffect(() => {
+    const root = canvas.current?.closest<HTMLElement>(".landing");
+    if (root) prepareBoot(root);
+  }, []);
 
   useEffect(() => {
     const el = canvas.current;
@@ -55,9 +77,19 @@ export function PulseScene() {
       y = 0,
       px = 0,
       py = 0;
+    // The W turned by hand: angle, speed (rad/s) and the pointer holding it.
+    let spin = 0,
+      spinSpeed = 0,
+      spark = SPARK,
+      carry = 0, // an order crossing the W: 1 to the right, -1 back
+      held: number | null = null,
+      heldX = 0,
+      heldAt = 0,
+      dragged = 0;
     let timeline: ReturnType<typeof makeTimeline> | undefined;
     let take: ReturnType<ReturnType<typeof makeTimeline>> | undefined;
-    const observedHeights = new WeakMap<Element, number>();
+    const observedSizes = new WeakMap<Element, DOMRectReadOnly>();
+    const boot = createBoot(root);
 
     const allowsMotion = () =>
       !dead && !reduced.matches && !nav.connection?.saveData;
@@ -107,15 +139,16 @@ export function PulseScene() {
 
     function scheduleMeasure(entries: ResizeObserverEntry[]) {
       let changed = false;
-      for (const entry of entries) {
-        const nextH = entry.contentRect.height;
-        const prevH = observedHeights.get(entry.target);
-        if (prevH === undefined) {
-          observedHeights.set(entry.target, nextH);
-        } else if (Math.abs(nextH - prevH) > 1) {
-          observedHeights.set(entry.target, nextH);
-          changed = true;
-        }
+      for (const { target, contentRect: next } of entries) {
+        const known = observedSizes.get(target);
+        if (
+          known &&
+          Math.abs(next.height - known.height) <= 1 &&
+          Math.abs(next.width - known.width) <= 1
+        )
+          continue;
+        observedSizes.set(target, next);
+        if (known) changed = true;
       }
       if (!changed || measureFrame || dead) return;
       measureFrame = requestAnimationFrame(() => {
@@ -177,10 +210,13 @@ export function PulseScene() {
       const gap = currentY - renderY;
       const chasing = Math.abs(gap) >= 0.5;
       const moving = currentY !== previousY || chasing || dirty;
+      const played =
+        held !== null || spin !== 0 || spinSpeed !== 0 || spark < SPARK;
       const delta = last ? now - last : 16;
 
-      // Run at full refresh rate while scrolling or settling motion blur; ease to ~33fps when idle.
-      if (!moving && settle <= 0 && delta < 30) {
+      // Full refresh rate for the opening, scrolling, hands-on turns and settling
+      // blur; ~33fps when idle.
+      if (!moving && !played && settle <= 0 && clock > 2.4 && delta < 30) {
         wake();
         return;
       }
@@ -221,6 +257,7 @@ export function PulseScene() {
       }
 
       if (!studio || !take || take.intensity < 0.008) {
+        if (boot.revealing()) boot.open();
         wasHidden = true;
         velocity = 0;
         last = 0;
@@ -251,9 +288,83 @@ export function PulseScene() {
       const ease = 1 - Math.exp(-dt * 6);
       x = mix(x, px, ease);
       y = mix(y, py, ease);
+      if (played) settleSpin(dt);
 
-      studio.render(take, clock, dt, x, y, velocity);
+      // The light front follows the outline drawn by the loading screen.
+      const born = boot.revealing() ? gate(clock, 0.06, 1.24) : 1;
+      const view = studio.render(
+        take,
+        clock,
+        dt,
+        x,
+        y,
+        velocity,
+        born,
+        spin,
+        spark,
+        carry,
+      );
       markLive();
+      if (boot.revealing()) {
+        if (currentY > 8 || born === 1) boot.drop();
+        else boot.follow(view, born);
+        if (clock > 2.2) boot.open();
+      }
+      wake();
+    }
+
+    // A pendulum: a strong flick goes all the way round, then it swings to rest
+    // facing the visitor. Away from the hero and the footer it comes back quickly.
+    function settleSpin(dt: number) {
+      spark = Math.min(SPARK, spark + dt * (carry ? 1.35 : 1));
+      if (held === null) {
+        const still = !take || take.room > 0.1;
+        const pull = Math.sin(spin) * 0.8 + spin * 0.22; // never stuck at half turn
+        spinSpeed -=
+          (pull * (still ? 7 : 40) + spinSpeed * (still ? 1.9 : 11)) * dt;
+        spin += spinSpeed * dt;
+        if (Math.abs(spin) < 0.002 && Math.abs(spinSpeed) < 0.01)
+          spin = spinSpeed = 0;
+      }
+      if (Math.abs(spin) > Math.PI) spin -= Math.sign(spin) * TURN;
+    }
+
+    function grab(event: PointerEvent) {
+      if (!live || !event.isPrimary || event.button !== 0) return;
+      held = event.pointerId;
+      heldX = event.clientX;
+      heldAt = event.timeStamp;
+      dragged = spinSpeed = 0;
+      (event.currentTarget as Element).setPointerCapture(event.pointerId);
+      wake();
+    }
+
+    function drag(event: PointerEvent) {
+      if (event.pointerId !== held) return;
+      const width = (event.currentTarget as Element).clientWidth;
+      const step = event.clientX - heldX;
+      const turn = (step / Math.max(1, width)) * 3.4;
+      const seconds = Math.max(4, event.timeStamp - heldAt) / 1000;
+      heldX = event.clientX;
+      heldAt = event.timeStamp;
+      dragged += Math.abs(step);
+      spin += turn;
+      spinSpeed = mix(spinSpeed, turn / seconds, 0.45);
+      spinSpeed = Math.max(-15, Math.min(15, spinSpeed));
+    }
+
+    function letGo(event: PointerEvent) {
+      if (event.pointerId !== held) return;
+      held = null;
+      if (event.timeStamp - heldAt > 90) spinSpeed = 0; // stopped before leaving
+      if (event.type === "pointerup" && dragged < 6) spark = carry = 0;
+    }
+
+    // Sent by the live order when its light reaches the W.
+    function relay(event: Event) {
+      if (!live || !take || take.room < 0.1) return; // scrolled away meanwhile
+      carry = (event as CustomEvent<1 | -1>).detail;
+      spark = 0;
       wake();
     }
 
@@ -275,6 +386,7 @@ export function PulseScene() {
     }
 
     function release() {
+      if (!dead) boot.open();
       live = false;
       wasHidden = false;
       lastOpacity = "";
@@ -298,10 +410,16 @@ export function PulseScene() {
           release();
           return;
         }
-        const api = await import("./pulse-renderer");
+        boot.reach(0.36);
+        const api = await loadEngine();
         if (dead) return;
+        boot.reach(0.64);
         const next = await api.createPulse(el, gl, small);
-        if (dead) {
+        boot.reach(0.82);
+        next.resize(scale);
+        await next.warm();
+        await boot.finish();
+        if (dead || gl.isContextLost()) {
           next.dispose();
           return;
         }
@@ -311,8 +429,11 @@ export function PulseScene() {
         lastCanvasW = el.clientWidth;
         lastCanvasH = el.clientHeight;
         studio.resize(scale);
+        boot.reveal();
         preference();
-      } catch {
+      } catch (error) {
+        // Visitors get the static artwork. In development, show the reason.
+        if (process.env.NODE_ENV !== "production") console.error(error);
         release();
       } finally {
         loading = false;
@@ -327,6 +448,7 @@ export function PulseScene() {
         if (studio) measure();
         else void init();
       } else {
+        boot.open();
         live = false;
         root!.classList.remove("pulse-live");
       }
@@ -350,7 +472,7 @@ export function PulseScene() {
 
     const observer = new ResizeObserver(scheduleMeasure);
     for (const section of root.querySelectorAll(
-      ":scope > section,footer,[data-screen],.intro-poster",
+      ":scope > section,footer,[data-screen],.intro-poster,[data-order-core]",
     ))
       observer.observe(section);
 
@@ -361,6 +483,18 @@ export function PulseScene() {
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("orientationchange", onOrientation);
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("webpulse:pulse", relay);
+    const grips = root.querySelectorAll<HTMLElement>(
+      ".intro-poster, .outro-art, [data-order-core]",
+    );
+    const hands = [
+      ["pointerdown", grab],
+      ["pointermove", drag],
+      ["pointerup", letGo],
+      ["pointercancel", letGo],
+    ] as const;
+    for (const grip of grips)
+      for (const [name, action] of hands) grip.addEventListener(name, action);
     button?.addEventListener("click", pause);
     document.addEventListener("visibilitychange", checkDialog);
     el.addEventListener("webglcontextlost", lost);
@@ -376,6 +510,7 @@ export function PulseScene() {
       window.clearTimeout(orientTimer);
       observer.disconnect();
       dialogs.disconnect();
+      boot.dispose();
       release();
       root.style.removeProperty("--w-pulse");
       root
@@ -385,6 +520,10 @@ export function PulseScene() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("webpulse:pulse", relay);
+      for (const grip of grips)
+        for (const [name, action] of hands)
+          grip.removeEventListener(name, action);
       document.removeEventListener("visibilitychange", checkDialog);
       button?.removeEventListener("click", pause);
       el.removeEventListener("webglcontextlost", lost);

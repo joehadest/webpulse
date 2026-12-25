@@ -24,6 +24,6 @@ No manifesto, os arquivos `pulse-192.png` e `pulse-512.png` atendem ao uso conve
 
 ## Atualização
 
-Execute `npm run brand` na raiz do repositório. O gerador projeta o contorno de `scripts/pulse-studio.py` na pose inicial de `components/pulse-renderer.ts` e exporta os vetores, ícones, assinaturas e avatar. As imagens de produtos renderizadas no Blender e as capturas do hero e das demonstrações são independentes. Atualize-as quando mudar a geometria.
+Execute `npm run brand` na raiz do repositório. O gerador projeta o contorno de `scripts/pulse-studio.py` na pose da marca, definida no próprio `scripts/brand.mjs`, e exporta os vetores, ícones, assinaturas e avatar. As imagens de produtos renderizadas no Blender e as capturas do hero e das demonstrações são independentes. Atualize-as quando mudar a geometria.
 
 Os ícones em `app/` usam URLs com hash geradas pelo Next.js. Mantenha o link do ícone de aba fixada separado da configuração de ícones para preservar os arquivos automáticos. Ao alterar os PNGs públicos de instalação, atualize as URLs em `app/manifest.json` para renovar o cache.

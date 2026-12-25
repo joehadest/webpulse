@@ -8,7 +8,8 @@ import { projects } from "@/lib/projects";
 export const siteConfig = {
   name: "WebPulse",
   tagline: "Sites e sistemas sob medida",
-  url: "https://webpulseservicos.com",
+  /** Endereço final: sem o www, o domínio redireciona para cá. */
+  url: "https://www.webpulseservicos.com",
 
   whatsapp: "5584998699449",
   instagram: "webpulse.oficial",

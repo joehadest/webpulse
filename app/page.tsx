@@ -13,8 +13,13 @@ import { QuoteFunnel } from "@/components/quote/quote-funnel";
 import { Footer } from "@/components/footer";
 import { siteConfig } from "@/lib/site-config";
 import { PulseScene } from "@/components/pulse-scene";
+import { BootScript } from "@/components/boot-screen";
 import "./studio.css";
 import "./scroll-effects.css";
+import "./boot.css";
+
+/** Página estática: pronta na borda da rede. Um preço novo aparece em até 5 min. */
+export const revalidate = 300;
 
 const title = "WebPulse — Sites e sistemas sob medida";
 const description =
@@ -22,6 +27,7 @@ const description =
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "pt_BR",
@@ -41,7 +47,8 @@ export const viewport: Viewport = {
 
 export default function Home() {
   return (
-    <main id="top" className="landing">
+    <main id="top" className="landing" suppressHydrationWarning>
+      <BootScript />
       <PulseScene />
       <Navbar />
       <Hero />

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Criar conta",
   description: "Crie sua conta WebPulse com nome, e-mail e senha.",
+  alternates: { canonical: "/cadastro" },
 };
 
 export default async function CadastroPage({

@@ -1,6 +1,7 @@
 import {
   Mesh,
   PerspectiveCamera,
+  PlaneGeometry,
   Scene,
   ShaderMaterial,
   WebGLRenderer,
@@ -9,6 +10,7 @@ import {
   Quaternion,
   Vector2,
   Vector3,
+  type BufferGeometry,
 } from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -19,7 +21,12 @@ import {
   compositeVertex,
   compositeFragment,
 } from "./pulse-material";
-import { clamp, gate, mix, type CameraTake } from "./pulse-timeline";
+import { frontAt } from "./pulse-outline";
+import { sketch } from "./pulse-sketch";
+import { clamp, gate, mix, pose, type CameraTake } from "./pulse-timeline";
+
+/** Front position that leaves every piece finished. */
+const SOLID = 9;
 
 export async function createPulse(
   canvas: HTMLCanvasElement,
@@ -31,7 +38,7 @@ export async function createPulse(
   const renderer = new WebGLRenderer({ canvas, context, alpha: true });
   const scene = new Scene();
   const camera = new PerspectiveCamera(39, 1, 0.04, 65);
-  const target = new WebGLRenderTarget(1, 1, { samples: 2 });
+  const target = new WebGLRenderTarget(1, 1, { samples: small ? 2 : 4 });
 
   const time = { value: 0 },
     lightShift = { value: 0 },
@@ -39,7 +46,17 @@ export async function createPulse(
     emission = { value: 0 },
     cut = { value: 0 },
     pulseWave = { value: 0 },
-    pulseStrength = { value: 0 };
+    pulseStrength = { value: 0 },
+    front = { value: SOLID },
+    draft = { value: 0 };
+
+  const pen = {
+    time,
+    draft,
+    pixel: { value: new Vector2(1, 1) },
+    thick: { value: 1 },
+    reach: { value: 1 },
+  };
 
   const travel = new Vector2(),
     center = new Vector2(),
@@ -57,6 +74,7 @@ export async function createPulse(
       energy: emission,
       room: { value: 0 },
       streak: { value: 0 },
+      dawn: { value: 1 },
       cut,
     },
     depthTest: false,
@@ -65,15 +83,20 @@ export async function createPulse(
   const quad = new FullScreenQuad(composite);
 
   const layers: {
-    mesh: Mesh<import("three").BufferGeometry, ShaderMaterial>;
+    mesh: Mesh<BufferGeometry, ShaderMaterial>;
+    lines: ReturnType<typeof sketch>;
     z: number;
     y: number;
     part: number;
     cluster: number;
   }[] = [];
 
-  model.traverse((mesh) => {
-    if (!(mesh instanceof Mesh)) return;
+  const pieces: Mesh[] = [];
+  model.traverse((item) => {
+    if (item instanceof Mesh) pieces.push(item);
+  });
+  for (const piece of pieces) {
+    const mesh = piece as Mesh<BufferGeometry, ShaderMaterial>;
     const name = mesh.name;
     const finish = name.startsWith("Face")
       ? 0
@@ -103,6 +126,8 @@ export async function createPulse(
         cut,
         pulseWave,
         pulseStrength,
+        front,
+        draft,
         brightness: { value: 1 },
         highlight: { value: 0 },
         finish: { value: finish },
@@ -111,12 +136,13 @@ export async function createPulse(
     });
     layers.push({
       mesh,
+      lines: sketch(mesh, finish === 0 ? 1 : finish === 2 ? 0.55 : 0.2, pen),
       z: mesh.position.z,
       y: mesh.position.y,
       part,
       cluster: Math.min(2, 3 - part),
     });
-  });
+  }
   scene.add(model);
 
   // The outer diagonal runs 52 by 114 source units. Its tangent becomes screen X,
@@ -164,6 +190,8 @@ export async function createPulse(
     bufferH = h;
     renderer.setSize(w, h, false);
     target.setSize(w, h);
+    pen.pixel.value.set(2 / w, 2 / h);
+    pen.thick.value = Math.max(0.9, ratio * 0.95);
     resetMotion();
     return true;
   }
@@ -178,11 +206,21 @@ export async function createPulse(
   return {
     resize,
     resetMotion,
+    // Lets the driver compile in parallel while the loading outline keeps moving.
+    async warm() {
+      renderer.setRenderTarget(target);
+      const metal = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      const screen = new Mesh(new PlaneGeometry(2, 2), composite);
+      await Promise.all([metal, renderer.compileAsync(screen, camera)]);
+      screen.geometry.dispose();
+    },
     dispose() {
-      for (const { mesh } of layers) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      for (const { mesh, lines } of layers)
+        for (const item of [mesh, lines]) {
+          item.geometry.dispose();
+          item.material.dispose();
+        }
       quad.dispose();
       composite.dispose();
       target.dispose();
@@ -195,15 +233,29 @@ export async function createPulse(
       px: number,
       py: number,
       scrollVelocity: number,
+      born = 1,
+      spin = 0,
+      spark = 9,
+      carry = 0,
     ) {
       const live = 1 - t.cut;
+      // Subtle Steadicam inertial banking proportional to scroll velocity (zeroed on match cut).
+      const bankEase = 1 - Math.exp(-dt * 9);
+      const clampedVel = Math.max(-1, Math.min(1, scrollVelocity / 2800));
+      smoothBank = mix(smoothBank, clampedVel * live, bankEase);
+
       // Opening cinematic reveal: brushed metal softbox sweep followed by Ion Core ignition.
-      const sweepOpen = gate(clock, 0, 2.25);
-      const open = sweepOpen * live;
-      const zoom = 1 + 0.068 * (1 - open) * t.room;
-      const dolly = t.distance * zoom;
-      const size = t.size / zoom;
-      const angle = 0.044 * Math.sin(clock * 0.52);
+      const view = pose(t, clock, live, px, py, smoothBank);
+      // Turned by hand, and the small recoil of a tap or of an order coming in.
+      const recoil = Math.exp(-spark * 3.4) * Math.sin(spark * 11) * live;
+      view.yaw += spin + 0.12 * carry * recoil;
+      if (!carry) view.pitch -= 0.09 * recoil;
+      const { open, dolly } = view;
+      const size = t.size / view.zoom;
+
+      // Behind the loading outline, a light front turns the drawing into metal.
+      front.value = born < 1 ? frontAt(born) : SOLID;
+      composite.uniforms.dawn.value = gate(born, 0.05, 0.9);
 
       // Core ignition surge on arrival + rhythmic breathing + scroll-cued signature pulses.
       const coreWake = gate(clock, 0.22, 1.48);
@@ -213,14 +265,32 @@ export async function createPulse(
       const openingWaveMask =
         Math.sin(openingWave * Math.PI) * t.room * (1 - gate(clock, 2.0, 2.5));
 
+      // A tap sends its own wave of light through the metal. An order does the
+      // same from the side it came from, and the layers open to let it through.
+      const tapWave = gate(spark, 0, 1.25);
+      const tapWaveMask = Math.sin(tapWave * Math.PI) * 1.15;
+      const spread = t.spread + (carry ? tapWaveMask * 0.24 : 0);
+
       const scrollPulseCycle = (clock * 0.42) % 1;
-      const activePulseStrength = Math.max(openingWaveMask, t.pulse);
+      const activePulseStrength = Math.max(
+        openingWaveMask,
+        t.pulse,
+        tapWaveMask,
+      );
       pulseWave.value =
-        openingWaveMask > t.pulse ? openingWave : scrollPulseCycle;
+        tapWaveMask > Math.max(openingWaveMask, t.pulse)
+          ? carry < 0
+            ? 1 - tapWave
+            : tapWave
+          : openingWaveMask > t.pulse
+            ? openingWave
+            : scrollPulseCycle;
       pulseStrength.value = activePulseStrength * live;
 
       time.value = clock;
       wire.value = t.wire;
+      draft.value = t.draft;
+      pen.reach.value = dolly;
       lightShift.value =
         0.072 * Math.sin(clock * 0.66) +
         (0.58 * (1 - open) + px * 0.28 - py * 0.1) * t.room +
@@ -228,32 +298,20 @@ export async function createPulse(
         t.pulse * 0.12 * Math.sin(clock * 1.15);
 
       emission.value =
-        (0.14 + 0.86 * coreWake + igniteSurge) *
+        (0.14 + 0.86 * coreWake + igniteSurge + 0.7 * Math.exp(-spark * 2.6)) *
         (1 + 0.11 * Math.sin(clock * 1.42) + t.pulse * 0.52);
 
       composite.uniforms.room.value = t.room;
       cut.value = gate(t.cut, 0.24, 1);
 
-      // Subtle Steadicam inertial banking proportional to scroll velocity (zeroed on match cut).
-      const bankEase = 1 - Math.exp(-dt * 9);
-      const clampedVel = Math.max(-1, Math.min(1, scrollVelocity / 2800));
-      smoothBank = mix(smoothBank, clampedVel * live, bankEase);
-
-      model.rotation.set(
-        t.pitch +
-          (py * 0.052 + angle * 0.42 + smoothBank * 0.036) * live,
-        t.yaw +
-          (px * 0.1 + angle - 0.15 * (1 - open) * t.room) * live,
-        t.roll + smoothBank * 0.016 * live,
-        "ZXY",
-      );
+      model.rotation.set(view.pitch, view.yaw, view.roll, "ZXY");
       if (t.cut > 0) model.quaternion.slerp(alignment, t.cut);
 
       focus.set(t.fx, t.fy, t.fz).applyQuaternion(model.quaternion);
       camera.position.set(focus.x, focus.y, focus.z + dolly);
       camera.fov =
         (2 * Math.atan((3.312 * height) / (size * dolly)) * 180) / Math.PI;
-      const y = t.y + Math.sin(clock * 0.8) * size * 0.0085 * live;
+      const y = t.y + view.lift * t.size;
       camera.setViewOffset(
         width,
         height,
@@ -267,11 +325,13 @@ export async function createPulse(
       // Exploded engineering layers (Services) & precision snap-lock assembly (Process).
       const solo = gate(t.select, -1, 0);
       const assembling = t.join > 0.001 && t.spread > 0.05;
-      for (const { mesh, z, y: baseY, part, cluster } of layers) {
+      for (const { mesh, lines, z, y: baseY, part, cluster } of layers) {
+        mesh.material.visible = t.draft < 0.999;
+        lines.visible = t.draft > 0.001;
         const loose = 1 - gate(t.join, part, part + 1);
         const lit = 1 - gate(Math.abs(cluster - t.select), 0, 1.08);
         const popZ = lit * solo * 0.15;
-        const spreadZ = (z * 3.2 + (part - 1.5) * 0.28) * t.spread * loose;
+        const spreadZ = (z * 3.2 + (part - 1.5) * 0.28) * spread * loose;
         mesh.position.z = z + spreadZ + popZ;
         // Subtle vertical alignment settle during assembly (returns to exact GLB baseY at seat).
         mesh.position.y =
@@ -325,6 +385,7 @@ export async function createPulse(
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       quad.render(renderer);
+      return view;
     },
   };
 }

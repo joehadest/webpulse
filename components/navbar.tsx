@@ -43,6 +43,7 @@ export function Navbar() {
 
   useEffect(() => {
     const ids = [...links.map(([id]) => id), "contato"];
+    const landing = headerRef.current?.closest(".landing");
     const coarse = window.matchMedia("(pointer: coarse)");
     let raf = 0;
     let measureRaf = 0;
@@ -81,7 +82,10 @@ export function Navbar() {
         }
       }
       setSection(current);
-      setScrolled((prev) => (prev ? y > 16 : y > 48));
+      // Under the loading screen the full bar is drawn once, unseen: the first
+      // scroll then finds its GPU programs compiled, instead of stopping for them.
+      const loading = landing?.getAttribute("data-boot") === "loading";
+      setScrolled((prev) => loading || (prev ? y > 16 : y > 48));
 
       const progress = Math.min(1, Math.max(0, y / cachedMaxScroll));
       const progressStr = progress.toFixed(4);
@@ -128,6 +132,8 @@ export function Navbar() {
 
     const resize = new ResizeObserver(scheduleLayout);
     resize.observe(document.body);
+    const boot = new MutationObserver(update);
+    if (landing) boot.observe(landing, { attributeFilter: ["data-boot"] });
     measureLayout();
     update();
     window.addEventListener("scroll", schedule, { passive: true });
@@ -138,6 +144,7 @@ export function Navbar() {
       cancelAnimationFrame(measureRaf);
       window.clearTimeout(orientTimer);
       resize.disconnect();
+      boot.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);

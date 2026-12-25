@@ -8,8 +8,8 @@ Checklist para colocar a loja de assinaturas no ar.
 2. Em **SQL Editor**, rode o arquivo [`supabase/migrations/001_saas.sql`](../supabase/migrations/001_saas.sql).
 3. Em **Authentication → Providers**, deixe **Email** ativo (confirmação por e-mail opcional no início).
 4. Em **Authentication → URL Configuration**, adicione:
-   - Site URL: `https://webpulseservicos.com`
-   - Redirect URLs: `https://webpulseservicos.com/auth/callback` e `http://localhost:3000/auth/callback`
+   - Site URL: `https://www.webpulseservicos.com`
+   - Redirect URLs: `https://www.webpulseservicos.com/auth/callback` e `http://localhost:3000/auth/callback`
 5. Copie em **Project Settings → API**:
    - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon` `public` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -21,7 +21,7 @@ Checklist para colocar a loja de assinaturas no ar.
 2. Crie uma aplicação e copie o **Access Token** (TEST no sandbox, APP_USR em produção) → `MERCADOPAGO_ACCESS_TOKEN`.
 3. Webhooks → URL de produção:
    ```
-   https://webpulseservicos.com/api/webhooks/mercadopago?secret=SEU_SEGREDO
+   https://www.webpulseservicos.com/api/webhooks/mercadopago?secret=SEU_SEGREDO
    ```
    Defina o mesmo valor em `MERCADOPAGO_WEBHOOK_SECRET`.
 4. Eventos: `subscription_preapproval` e `payment` (se disponível).
@@ -31,7 +31,7 @@ Checklist para colocar a loja de assinaturas no ar.
 Copie de [`.env.example`](../.env.example):
 
 ```
-NEXT_PUBLIC_SITE_URL=https://webpulseservicos.com
+NEXT_PUBLIC_SITE_URL=https://www.webpulseservicos.com
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...

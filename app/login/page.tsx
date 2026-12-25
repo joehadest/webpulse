@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Minha conta",
   description: "Entre na sua área WebPulse para ver perfil, assinaturas e acessos.",
+  alternates: { canonical: "/login" },
 };
 
 export default async function LoginPage({
